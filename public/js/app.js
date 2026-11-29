@@ -1,4 +1,4 @@
-import { h, btn, rpc, MSG, ls, minhas, salvaMinha, embaralha, fmtTempo, restante, linkAluno, linkProf, copia, somLigado, alternaSom, somCerto, somErro, somFim } from './lib.js';
+import { h, btn, rpc, MSG, ls, minhas, salvaMinha, embaralha, fmtTempo, restante, linkAluno, linkProf, copia, somLigado, alternaSom, somCerto, somErro, somFim, confete, chuva, flutua, contar, vibra } from './lib.js';
 import { frasesDoTexto, partes, reservatorio, lacunasDe, perguntas, textoDaLacuna, sortearErradas } from './lacuna.js';
 import { lerImagem, lenta } from './ocr.js';
 
@@ -119,6 +119,7 @@ function jogar(t, s) {
     const responder = async (orig, botao) => {
       if (travou) return; travou = true; cancelAnimationFrame(raf);
       const ms = Math.round(performance.now() - t0);
+      const antes = s.pontos;
       ops.classList.add('travado');
       let r;
       try { r = await rpc('quiz_responder', { p_jogada: s.id, p_i: i, p_resp: orig, p_ms: ms }); }
@@ -126,12 +127,15 @@ function jogar(t, s) {
       if (r.erro === 'ja_respondida') { s.res[i] = s.res[i] ?? false; salva(); return proxima(); }
       if (r.erro) { retorno.replaceChildren(erroBox(MSG[r.erro] || r.erro)); return; }
       s.res[i] = r.ok; s.pontos = r.pontos; if (r.ok) s.acertos++; streak = r.streak; salva();
-      pts.textContent = r.pontos + ' pts';
+      contar(pts, r.pontos, 500, antes); pts.classList.remove('bate'); void pts.offsetWidth; pts.classList.add('bate');
       prog.children[i].className = r.ok ? 'ok' : 'x';
       [...ops.children].forEach(b => { const o = +b.dataset.o; if (o === r.certa) b.classList.add('certa'); else if (b === botao) b.classList.add('errada'); else b.classList.add('apagada'); });
       // preenche a lacuna com a palavra certa
       frase.querySelectorAll('.lac').forEach(l => { l.textContent = q.o[r.certa]; l.style.color = 'inherit'; });
       (r.ok ? somCerto : somErro)();
+      const alvoB = ops.querySelector('.certa'), rc = (r.ok ? alvoB : botao || alvoB)?.getBoundingClientRect();
+      if (r.ok && rc) { confete(rc.left + rc.width / 2, rc.top + rc.height / 2, 28 + Math.min(streak, 6) * 8, 1 + Math.min(streak, 6) * .12); flutua('+' + r.ganho, rc.left + rc.width / 2, rc.top, '#ffc233'); if (streak >= 3) document.body.classList.add('chacoalha'), setTimeout(() => document.body.classList.remove('chacoalha'), 450); }
+      else { vibra(120); document.body.classList.add('flash-erro'); setTimeout(() => document.body.classList.remove('flash-erro'), 300); }
       const ultimo = r.final || Array.from({ length: n }, (_, k) => s.res[k]).every(x => x != null);
       retorno.className = 'retorno ' + (r.ok ? 'ok' : 'no');
       retorno.replaceChildren(
@@ -147,7 +151,7 @@ function jogar(t, s) {
     };
     ordem.forEach((orig, pos) => {
       const b = h('button', { type: 'button', class: 'op', 'data-o': orig, onclick: e => responder(orig, e.currentTarget) }, h('i', { class: 'forma', 'aria-hidden': 'true', text: FORMAS[pos] }), h('span', { text: q.o[orig] }));
-      ops.append(b);
+      b.style.setProperty('--d', (pos * 70) + 'ms'); ops.append(b);
     });
     const tecla = e => { const k = +e.key; if (k >= 1 && k <= ordem.length && !travou && !e.target.closest('input,textarea')) ops.children[k - 1].click(); };
     document.addEventListener('keydown', tecla); aoSair(() => document.removeEventListener('keydown', tecla));
@@ -173,6 +177,7 @@ async function fim(t, s) {
   try { rk = await rpc('quiz_ranking', { p_codigo: t.codigo, p_jogada: s.id }); } catch (e) { falha = e.message; }
   somFim();
   const lista = h('ol', { class: 'rank mini' });
+  const bigRef = h('span', { class: 'big', text: '0' });
   const eu = () => rk?.eu;
   const pinta = () => {
     const top = (rk?.top || []).slice(0, 5);
@@ -187,10 +192,14 @@ async function fim(t, s) {
   const atualiza = async e => { const b = e.currentTarget; b.disabled = true; try { const r = await rpc('quiz_ranking', { p_codigo: t.codigo, p_jogada: s.id }); if (!r.erro) { rk = r; pinta(); posTxt(); } } catch {} b.disabled = false; };
   tela(h('section', { class: 'cartao placar' },
     h('p', { class: 'quem', text: s.apelido }),
-    h('span', { class: 'big', text: (eu()?.pontos ?? s.pontos) }), h('p', { class: 'acertos', text: `${eu()?.acertos ?? s.acertos} de ${n} certas` }), pos,
+    bigRef, h('p', { class: 'acertos', text: `${eu()?.acertos ?? s.acertos} de ${n} certas` }), pos,
     falha ? erroBox(falha) : lista,
     h('div', { class: 'linha' }, btn('↻', atualiza, 'vazio', { 'aria-label': 'Atualizar ranking' }), btn('SAIR', () => ir('/'), 'azul'))));
   app.classList.add('em-jogo');
+  const total = eu()?.pontos ?? s.pontos; contar(bigRef, total, 1100);
+  const bom = (eu()?.acertos ?? s.acertos) >= Math.ceil(n / 2);
+  if (bom) { chuva(eu() && eu().pos <= 3 ? 140 : 80); setTimeout(() => confete(innerWidth / 2, innerHeight * .3, 50, 1.3), 350); }
+  if (eu() && eu().pos <= 3) bigRef.before(h('span', { class: 'trofeu', 'aria-hidden': 'true', text: ['🥇', '🥈', '🥉'][eu().pos - 1] }));
 }
 
 // ---------- criar tarefa ----------

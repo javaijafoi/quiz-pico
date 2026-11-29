@@ -184,3 +184,37 @@ textarea { min-height: 160px; resize: vertical; }
 .rank.mini li { padding: 6px 8px; }
 .rank.mini li.fora::before { content: attr(data-pos); background: var(--ouro); }
 .placar .linha { flex-wrap: nowrap; } .placar .linha .btn:first-child { flex: 0 0 64px; }
+
+/* ===== Animações ===== */
+.em-jogo .opcoes .op { animation: entra .32s cubic-bezier(.2,1.4,.4,1) both; animation-delay: var(--d, 0ms); }
+@keyframes entra { from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
+.em-jogo .cartao.caderno { animation: desce .3s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes desce { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+.op { transition: transform .08s, opacity .2s, filter .2s; }
+.op:hover { filter: brightness(1.12); }
+.op.certa { animation: salto .5s cubic-bezier(.2,1.6,.4,1) both !important; box-shadow: 0 var(--px) 0 var(--noite), 0 0 0 5px var(--ouro); }
+@keyframes salto { 0% { transform: scale(1); } 40% { transform: scale(1.12) rotate(-2deg); } 100% { transform: scale(1.04); } }
+.op.errada { animation: treme .4s both !important; }
+@keyframes treme { 0%, 100% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+.lac { transition: background .2s; }
+.retorno { animation: sobe .28s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes sobe { from { opacity: 0; transform: translateY(8px) scale(.95); } to { opacity: 1; transform: none; } }
+.retorno .fogo { display: inline-block; animation: chama .5s ease-in-out infinite alternate; }
+@keyframes chama { from { transform: scale(1) rotate(-6deg); } to { transform: scale(1.3) rotate(6deg); } }
+.hud .pts.bate { animation: bate .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes bate { 40% { transform: scale(1.25); background: var(--ouro); color: var(--noite); } }
+.barra.perigo { animation: alerta .5s steps(2) infinite; }
+@keyframes alerta { 50% { filter: brightness(1.6); } }
+.chacoalha #app { animation: treme .45s; }
+.flash-erro::after { content: ''; position: fixed; inset: 0; background: rgba(229,72,77,.28); pointer-events: none; z-index: 40; animation: some .3s forwards; }
+@keyframes some { to { opacity: 0; } }
+.flutua { position: fixed; z-index: 60; transform: translate(-50%, 0); font: 24px var(--titulo); pointer-events: none; text-shadow: 3px 3px 0 var(--noite); animation: voa 1s ease-out forwards; }
+@keyframes voa { to { transform: translate(-50%, -80px) scale(1.2); opacity: 0; } }
+.placar { animation: desce .4s cubic-bezier(.2,1.3,.4,1) both; }
+.trofeu { display: block; font-size: 56px; line-height: 1.1; animation: quica 1s ease-in-out infinite alternate; }
+@keyframes quica { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-10px) rotate(6deg); } }
+.placar .big { animation: pulsa 1.4s ease-in-out infinite alternate; }
+@keyframes pulsa { from { transform: scale(1); } to { transform: scale(1.06); } }
+.rank.mini li { animation: entra .35s both; }
+.rank.mini li:nth-child(1) { animation-delay: .5s; } .rank.mini li:nth-child(2) { animation-delay: .6s; } .rank.mini li:nth-child(3) { animation-delay: .7s; } .rank.mini li:nth-child(4) { animation-delay: .8s; } .rank.mini li:nth-child(5) { animation-delay: .9s; } .rank.mini li:nth-child(6) { animation-delay: 1s; }
+@media (prefers-reduced-motion: reduce) { .em-jogo .opcoes .op, .rank.mini li { animation: none !important; } }
