@@ -101,7 +101,6 @@ export const TIPOS = {
     prompt: (tema, n) => `Crie uma lista de ${n} palavras em português${tema ? ' sobre: ' + tema : ''}, cada uma com 4 a 10 letras e sem espaços. Uma por linha, neste formato exato: palavra | dica curta. ${aviso}`,
   },
 };
-// 'dig' e 'ana' dependem da migração supabase/002_tipos.sql; só entram na lista depois dela estar aplicada.
-export const ORDEM = ['lacuna', 'mc', 'vf', 'pares'];
+export const ORDEM = ['lacuna', 'mc', 'vf', 'pares', 'dig', 'ana'];
 export const qCerta = q => q.k === 'dig' ? q.c[0] : q.o[q.c];
 export const qTexto = (q, tipo) => tipo === 'ana' ? `${q.d ? q.d + ' · ' : ''}${q.c[0]}` : q.t.includes('___') ? q.t.replace('___', '[ ' + qCerta(q) + ' ]') : `${q.t} → ${qCerta(q)}`;

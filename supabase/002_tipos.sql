@@ -70,8 +70,8 @@ begin
                   from jsonb_array_elements(t.perguntas) e));
 end $$;
 
-drop function if exists public.quiz_responder(uuid, int, int, int);
-create or replace function public.quiz_responder(p_jogada uuid, p_i int, p_resp int, p_ms int, p_texto text default null)
+-- A função antiga quiz_responder(uuid,int,int,int) continua existindo (só múltipla escolha); o cliente novo usa a v2.
+create or replace function public.quiz_responder_v2(p_jogada uuid, p_i int, p_resp int, p_ms int, p_texto text default null)
 returns jsonb language plpgsql security definer set search_path = quiz, public as $$
 declare
   j quiz.jogadas; t quiz.tarefas; q jsonb; certa int; certa_txt text; ok boolean; tempo_ms int; ms int;
@@ -118,5 +118,5 @@ begin
     'streak', j.streak, 'final', j.final));
 end $$;
 
-revoke all on function public.quiz_responder(uuid,int,int,int,text) from public;
-grant execute on function public.quiz_responder(uuid,int,int,int,text) to anon, authenticated;
+revoke all on function public.quiz_responder_v2(uuid,int,int,int,text) from public;
+grant execute on function public.quiz_responder_v2(uuid,int,int,int,text) to anon, authenticated;
