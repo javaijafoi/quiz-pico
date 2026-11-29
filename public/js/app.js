@@ -7,6 +7,7 @@ let limpar = []; // funções que desfazem temporizadores da tela atual
 const aoSair = f => limpar.push(f);
 function tela(...nos) {
   limpar.forEach(f => { try { f(); } catch {} }); limpar = [];
+  app.classList.remove('em-jogo');
   app.replaceChildren(topo(), ...nos, rodape());
   window.scrollTo(0, 0);
 }
@@ -97,7 +98,7 @@ function jogar(t, s) {
   const hud = h('div', { class: 'hud' }, contador, pts);
   const barra = h('div', { class: 'barra', 'aria-hidden': 'true' }, h('i'));
   const alvo = h('div', { 'aria-live': 'polite' });
-  tela(hud, calmo ? null : barra, prog, alvo);
+  tela(hud, calmo ? null : barra, prog, alvo); app.classList.add('em-jogo');
 
   const proxima = () => {
     let k = -1; for (let x = 0; x < n; x++) if (s.res[x] == null) { k = x; break; }
@@ -132,19 +133,25 @@ function jogar(t, s) {
       frase.querySelectorAll('.lac').forEach(l => { l.textContent = q.o[r.certa]; l.style.color = 'inherit'; });
       (r.ok ? somCerto : somErro)();
       const ultimo = r.final || Array.from({ length: n }, (_, k) => s.res[k]).every(x => x != null);
+      retorno.className = 'retorno ' + (r.ok ? 'ok' : 'no');
       retorno.replaceChildren(
-        h('span', { class: 'g ' + (r.ok ? 'ok' : 'no'), text: r.ok ? `+${r.ganho}` : (orig < 0 ? 'ACABOU O TEMPO' : 'NÃO FOI DESSA VEZ') }),
-        r.ok && streak > 1 ? h('p', { class: 'fogo', text: `🔥 ${streak} acertos seguidos` }) : r.ok ? null : h('p', { text: `A resposta era “${q.o[r.certa]}”.` }),
-        btn(ultimo ? 'VER RESULTADO' : 'PRÓXIMA', proxima, 'ouro', { id: 'prox' }));
-      retorno.querySelector('#prox').focus();
+        h('b', { text: r.ok ? `✓ ACERTOU +${r.ganho}` : (orig < 0 ? '⏱ ACABOU O TEMPO' : '✗ ERROU') }),
+        ...(r.ok ? (streak > 1 ? [h('span', { class: 'fogo', text: ` 🔥${streak}` })] : []) : [h('span', { text: ` · era “${q.o[r.certa]}”` })]));
+      // passa sozinho para a próxima; um toque em qualquer lugar adianta
+      let seguiu = false;
+      const segue = () => { if (seguiu) return; seguiu = true; clearTimeout(tm); document.removeEventListener('pointerdown', segue); proxima(); };
+      const tm = setTimeout(segue, r.ok ? 1100 : 2200);
+      setTimeout(() => document.addEventListener('pointerdown', segue), 250);
+      aoSair(() => { clearTimeout(tm); document.removeEventListener('pointerdown', segue); });
+      if (ultimo) retorno.append(h('span', { class: 'toque', text: ' · fim!' }));
     };
     ordem.forEach((orig, pos) => {
-      const b = h('button', { type: 'button', class: 'op', 'data-o': orig, onclick: e => responder(orig, e.currentTarget) }, h('small', { 'aria-hidden': 'true', text: pos + 1 }), q.o[orig]);
+      const b = h('button', { type: 'button', class: 'op', 'data-o': orig, onclick: e => responder(orig, e.currentTarget) }, h('i', { class: 'forma', 'aria-hidden': 'true', text: FORMAS[pos] }), h('span', { text: q.o[orig] }));
       ops.append(b);
     });
     const tecla = e => { const k = +e.key; if (k >= 1 && k <= ordem.length && !travou && !e.target.closest('input,textarea')) ops.children[k - 1].click(); };
     document.addEventListener('keydown', tecla); aoSair(() => document.removeEventListener('keydown', tecla));
-    alvo.replaceChildren(h('section', { class: 'cartao' }, frase), ops, retorno);
+    alvo.replaceChildren(h('section', { class: 'cartao caderno' }, frase, retorno), ops);
     const tique = () => {
       if (calmo) return; // modo calmo: sem relógio na tela, mas o servidor ainda limita ao tempo
       const f = Math.max(0, 1 - (performance.now() - t0) / tempo);
@@ -156,6 +163,7 @@ function jogar(t, s) {
   }
   proxima();
 }
+const FORMAS = ['▲', '◆', '●', '■', '★', '♥'];
 const fmtOut = p => { const sp = document.createDocumentFragment(); p.split('(…)').forEach((x, k, a) => { sp.append(x); if (k < a.length - 1) sp.append(h('span', { class: 'out', text: '(…)' })); }); return sp; };
 
 async function fim(t, s) {
@@ -164,23 +172,25 @@ async function fim(t, s) {
   let rk = null, falha = null;
   try { rk = await rpc('quiz_ranking', { p_codigo: t.codigo, p_jogada: s.id }); } catch (e) { falha = e.message; }
   somFim();
-  const lista = h('ol', { class: 'rank' });
-  const pinta = r => {
-    lista.replaceChildren(...(r.top.length ? r.top.map(x => h('li', { class: x.apelido === s.apelido ? 'eu' : '' }, h('span', { class: 'n', text: x.apelido }), h('span', { class: 'p', text: x.pontos }))) : [h('li', { text: 'Ninguém terminou ainda.' })]));
+  const lista = h('ol', { class: 'rank mini' });
+  const eu = () => rk?.eu;
+  const pinta = () => {
+    const top = (rk?.top || []).slice(0, 5);
+    const linhas = top.map(x => h('li', { class: x.apelido === s.apelido ? 'eu' : '' }, h('span', { class: 'n', text: x.apelido }), h('span', { class: 'p', text: x.pontos })));
+    if (eu() && eu().pos > 5) linhas.push(h('li', { class: 'eu fora', 'data-pos': eu().pos }, h('span', { class: 'n', text: s.apelido }), h('span', { class: 'p', text: eu().pontos })));
+    lista.replaceChildren(...(linhas.length ? linhas : [h('li', { text: 'Ninguém terminou ainda.' })]));
   };
-  if (rk && !rk.erro) pinta(rk);
-  const atualiza = async e => { const b = e.currentTarget; b.disabled = true; try { rk = await rpc('quiz_ranking', { p_codigo: t.codigo, p_jogada: s.id }); if (!rk.erro) { pinta(rk); pos.textContent = posTxt(); } } catch {} b.disabled = false; };
-  const posTxt = () => rk?.eu ? `Você ficou em ${rk.eu.pos}º de ${rk.total}.` : '';
-  const pos = h('p', { class: 'nota', text: posTxt() });
-  const calmo = t.config.modo === 'calmo';
-  tela(
-    h('section', { class: 'cartao placar' }, h('h1', { text: 'FIM, ' + s.apelido.toUpperCase() + '!' }),
-      h('span', { class: 'big', text: (rk?.eu?.pontos ?? s.pontos) + ' pts' }),
-      h('p', { text: `Você acertou ${rk?.eu?.acertos ?? s.acertos} de ${n}.` }), pos),
-    h('section', { class: 'cartao' }, h('h2', { text: 'RANKING' }), falha ? erroBox(falha) : lista,
-      h('p', { class: 'nota', text: 'Os melhores 10. Atualize para ver quem terminou depois de você.' }),
-      h('div', { class: 'linha' }, btn('ATUALIZAR', atualiza, 'vazio'), btn('OUTRA TAREFA', () => ir('/'), 'azul'))),
-    calmo ? null : h('p', { class: 'nota', text: 'Cada tarefa vale uma partida por aluno. Para jogar de novo, peça ao professor um código novo.' }));
+  if (rk && !rk.erro) pinta();
+  const pos = h('p', { class: 'posicao' });
+  const posTxt = () => { pos.textContent = eu() ? `${eu().pos}º lugar de ${rk.total}` : ''; };
+  posTxt();
+  const atualiza = async e => { const b = e.currentTarget; b.disabled = true; try { const r = await rpc('quiz_ranking', { p_codigo: t.codigo, p_jogada: s.id }); if (!r.erro) { rk = r; pinta(); posTxt(); } } catch {} b.disabled = false; };
+  tela(h('section', { class: 'cartao placar' },
+    h('p', { class: 'quem', text: s.apelido }),
+    h('span', { class: 'big', text: (eu()?.pontos ?? s.pontos) }), h('p', { class: 'acertos', text: `${eu()?.acertos ?? s.acertos} de ${n} certas` }), pos,
+    falha ? erroBox(falha) : lista,
+    h('div', { class: 'linha' }, btn('↻', atualiza, 'vazio', { 'aria-label': 'Atualizar ranking' }), btn('SAIR', () => ir('/'), 'azul'))));
+  app.classList.add('em-jogo');
 }
 
 // ---------- criar tarefa ----------

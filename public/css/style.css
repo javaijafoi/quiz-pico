@@ -146,3 +146,41 @@ textarea { min-height: 160px; resize: vertical; }
 .dica[open] summary { margin-bottom: 12px; }
 .dica .nota { color: var(--uva); }
 [hidden] { display: none !important; }
+
+/* ===== Tela de jogo: tudo cabe na tela do celular, sem rolar ===== */
+.em-jogo #app, #app.em-jogo { padding: 8px 12px 12px; display: flex; flex-direction: column; min-height: 100dvh; }
+.em-jogo .topo, .em-jogo .rodape { display: none; }
+.em-jogo .hud { margin-bottom: 8px; font-size: 16px; }
+.em-jogo .hud .pts { background: var(--noite); border: 3px solid var(--ouro); padding: 6px 10px; box-shadow: 0 3px 0 var(--indigo); }
+.em-jogo .barra { height: 16px; margin-bottom: 8px; background: var(--uva); }
+.em-jogo .barra > i { background-image: repeating-linear-gradient(90deg, transparent 0 10px, rgba(14,18,48,.55) 10px 12px); }
+.em-jogo .prog { margin-bottom: 10px; gap: 4px; }
+.em-jogo .prog i { height: 10px; }
+.em-jogo .prog i.at { animation: pisca 1s steps(2) infinite; }
+@keyframes pisca { 50% { background: #fff1b8; } }
+.em-jogo .cartao.caderno { margin: 0 0 12px; padding: 16px 14px 10px; flex: 0 0 auto;
+}
+.em-jogo .pergunta { font-size: clamp(20px, 5.6vw, 28px); line-height: 1.7; padding: 0 0 4px; text-align: left; }
+.lac { line-height: 1.1; padding: 2px 8px; vertical-align: baseline; }
+.retorno { min-height: 36px; padding: 6px 0 0; text-align: left; font-size: 18px; border-top: 3px dashed transparent; }
+.retorno.ok { color: var(--certo-esc); } .retorno.no { color: var(--vinho); }
+.retorno b { font-family: var(--titulo); font-size: 16px; font-weight: 400; }
+.retorno .toque { color: var(--lavanda); }
+.em-jogo .opcoes { grid-template-columns: 1fr 1fr; gap: 10px; }
+.em-jogo .op { min-height: 68px; padding: 8px 10px; font-size: clamp(18px, 5vw, 22px); gap: 8px; line-height: 1.15; overflow-wrap: anywhere; }
+.forma { font-style: normal; font-size: 22px; opacity: .9; flex: none; }
+.em-jogo .op:nth-child(1) { background: #3556d8; } .em-jogo .op:nth-child(2) { background: #1f7a8c; }
+.em-jogo .op:nth-child(3) { background: #c9591b; } .em-jogo .op:nth-child(4) { background: #7b3fb3; }
+.em-jogo .op:nth-child(5) { background: #a8328a; } .em-jogo .op:nth-child(6) { background: #6b6283; }
+@media (max-width: 340px) { .em-jogo .opcoes { grid-template-columns: 1fr; } }
+
+/* ===== Resultado do aluno: minimalista, cabe sem rolar ===== */
+.placar { text-align: center; padding: 16px 14px; margin-top: 8px; }
+.placar .quem { font: 700 20px var(--texto); margin: 0; color: var(--lavanda); }
+.placar .big { font-size: 48px; margin: 4px 0; line-height: 1.2; }
+.placar .acertos { margin: 0; font-weight: 700; font-size: 20px; }
+.placar .posicao { font: 16px var(--titulo); color: var(--indigo); margin: 8px 0 12px; }
+.rank.mini { text-align: left; margin-bottom: 12px; border-top: 3px solid var(--noite); }
+.rank.mini li { padding: 6px 8px; }
+.rank.mini li.fora::before { content: attr(data-pos); background: var(--ouro); }
+.placar .linha { flex-wrap: nowrap; } .placar .linha .btn:first-child { flex: 0 0 64px; }
