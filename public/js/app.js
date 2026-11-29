@@ -267,17 +267,47 @@ function criar() {
     const msg = h('div');
     const blocos = D.lacunas.map(l => {
       const ins = [0, 1, 2].map(k => h('input', { type: 'text', maxlength: 40, 'aria-label': `Opção errada ${k + 1}`, placeholder: 'opção errada', value: l.erradas[k] || '', oninput: e => { l.erradas[k] = e.target.value; } }));
-      const sorteia = () => { l.erradas = sortearErradas(l.certa, D.reserva); ins.forEach((x, k) => { x.value = l.erradas[k] || ''; }); };
+      const preenche = () => ins.forEach((x, k) => { x.value = l.erradas[k] || ''; }); l.preenche = preenche;
+      const sorteia = () => { l.erradas = sortearErradas(l.certa, D.reserva); preenche(); };
       const sentenca = h('p', { class: 't' }); sentenca.append(...textoDaLacuna(D.frases[l.f], l.k).split('___').flatMap((p, k, a) => k < a.length - 1 ? [p, h('span', { class: 'vazio-t', text: '______' })] : [p]));
       return h('div', { class: 'bloco' }, sentenca, h('span', { class: 'cert', text: '✓ ' + l.certa }), h('div', { class: 'dist' }, ins),
         h('p', { style: 'margin:8px 0 0' }, h('button', { type: 'button', class: 'btn vazio', style: 'min-height:40px;padding:4px 12px;font-size:16px', onclick: sorteia }, '🎲 Sortear outras')));
     });
     tela(h('section', { class: 'cartao' }, passos(3), h('h1', { text: 'OPÇÕES ERRADAS' }),
-      h('p', { class: 'nota', text: 'Passo 3: o app já sorteou opções erradas com palavras do seu texto. Troque as que não servirem. Deixe em branco para ter menos opções.' }), msg, blocos,
+      h('p', { class: 'nota', text: 'Passo 3: o app já sorteou opções erradas com palavras do seu texto. Troque as que não servirem, ou peça opções mais parecidas a uma IA (caixa abaixo). Deixe em branco para ter menos opções.' }), msg, dicaOpcoes(), blocos,
       h('div', { class: 'linha' }, btn('VOLTAR', passo2, 'vazio'), btn('CONTINUAR', () => {
         if (D.lacunas.some(l => !l.erradas.some(x => x.trim() && x.trim().toLowerCase() !== l.certa.toLowerCase()))) return aviso(msg, 'Cada lacuna precisa de pelo menos uma opção errada.');
         passo4();
       }, 'verde'))));
+  }
+
+  // Pede à IA gratuita opções erradas parecidas: uma linha por lacuna, "certa, errada1, errada2, errada3".
+  function dicaOpcoes() {
+    const ok = h('p', { class: 'nota', role: 'status' });
+    const resp = h('textarea', { id: 'resp', style: 'min-height:120px', placeholder: 'vou, vai, vamos, vão\nfelizes, felizes, tristes, alegre' });
+    const pedido = () => 'Preciso de opções erradas para um exercício de completar a frase, em português. Abaixo, cada linha tem uma frase com uma lacuna (___) e, entre colchetes, a palavra certa.\n'
+      + 'Responda com UMA linha para cada lacuna, na mesma ordem, no formato: palavra certa, errada 1, errada 2, errada 3\n'
+      + 'As erradas devem ser parecidas com a certa (mesma classe gramatical, tamanho e tema semelhantes), plausíveis, mas incorretas naquela frase. Sem numeração, sem marcadores, sem comentários e sem linhas em branco: só as linhas, separadas por vírgula.\n\n'
+      + D.lacunas.map((l, i) => `${i + 1}. ${textoDaLacuna(D.frases[l.f], l.k)} [${l.certa}]`).join('\n');
+    const aplica = () => {
+      const lin = resp.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').split(/[,;]/).map(y => y.trim()).filter(Boolean));
+      if (lin.length !== D.lacunas.length) { ok.textContent = `A IA mandou ${lin.length} ${lin.length === 1 ? 'linha' : 'linhas'}, mas são ${D.lacunas.length} lacunas. Peça de novo ou ajuste o texto colado.`; return; }
+      let ruins = 0;
+      D.lacunas.forEach((l, i) => {
+        const certa = l.certa.toLowerCase(), outras = lin[i].filter(x => x.toLowerCase() !== certa);
+        if (lin[i][0]?.toLowerCase() !== certa) ruins++;
+        l.erradas = [...new Set(outras)].slice(0, 3); if (!l.erradas.length) l.erradas = sortearErradas(l.certa, D.reserva);
+        l.preenche?.();
+      });
+      ok.textContent = 'Opções aplicadas!' + (ruins ? ` Em ${ruins} ${ruins === 1 ? 'linha' : 'linhas'} a primeira palavra não era a certa: confira.` : '') + ' Revise abaixo.';
+    };
+    return h('details', { class: 'dica' }, h('summary', { text: '💡 Dica: opções erradas mais parecidas, com ajuda de uma IA gratuita' }),
+      h('p', { text: '1) Copie o pedido e cole no ChatGPT, Claude ou Gemini. 2) Copie a resposta dele e cole aqui embaixo. 3) Toque em USAR AS OPÇÕES.' }),
+      h('div', { class: 'linha' }, btn('COPIAR O PEDIDO', async () => { ok.textContent = (await copia(pedido())) ? 'Pedido copiado! Cole no chat da IA.' : 'Não consegui copiar.'; }, 'ouro'),
+        h('a', { class: 'btn vazio', href: 'https://chatgpt.com/', target: '_blank', rel: 'noopener' }, 'ABRIR CHATGPT'),
+        h('a', { class: 'btn vazio', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, 'ABRIR CLAUDE')),
+      h('div', { class: 'campo', style: 'margin-top:12px' }, h('label', { for: 'resp', text: 'Resposta da IA (uma linha por lacuna)' }), resp),
+      h('div', { class: 'linha' }, btn('📋 COLAR', async () => { try { resp.value = (await navigator.clipboard.readText()).trim(); } catch { ok.textContent = 'O navegador não deixou colar sozinho. Toque no campo e cole com o menu (ou Ctrl+V).'; } }, 'vazio'), btn('USAR AS OPÇÕES', aplica, 'verde')), ok);
   }
 
   function passo4() {
