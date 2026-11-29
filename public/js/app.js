@@ -124,7 +124,7 @@ function jogar(t, s) {
       const antes = s.pontos;
       ops.classList.add('travado'); ops.querySelectorAll('input,button').forEach(x => { x.disabled = true; });
       let r;
-      try { r = await rpc('quiz_responder', { p_jogada: s.id, p_i: i, p_resp: orig, p_ms: ms, ...(texto != null ? { p_texto: texto } : {}) }); }
+      try { r = await rpc('quiz_responder_v2', { p_jogada: s.id, p_i: i, p_resp: orig, p_ms: ms, ...(texto != null ? { p_texto: texto.trim().replace(/\s+/g, ' ') } : {}) }); }
       catch (e) { travou = false; ops.classList.remove('travado'); ops.querySelectorAll('input,button').forEach(x => { x.disabled = false; }); retorno.replaceChildren(erroBox(e.message)); t0 = performance.now() - ms; tique(); return; }
       if (r.erro === 'ja_respondida') { s.res[i] = s.res[i] ?? false; salva(); return proxima(); }
       if (r.erro) { retorno.replaceChildren(erroBox(MSG[r.erro] || r.erro)); return; }
