@@ -184,6 +184,20 @@ async function fim(t, s) {
 }
 
 // ---------- criar tarefa ----------
+// Dica: pedir as frases a um chat de IA gratuito (ChatGPT, Claude, Gemini...) e colar o resultado aqui.
+function dica(txt, msg) {
+  const tema = h('input', { type: 'text', id: 'tema', maxlength: 80, placeholder: 'Ex.: verbo ser e estar, 5º ano' });
+  const n = h('select', { id: 'qtd', 'aria-label': 'Quantidade de frases' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + ' frases')));
+  const pedido = () => `Crie ${n.value} frases em português para uma atividade de completar a frase${tema.value.trim() ? ' sobre: ' + tema.value.trim() : ''}. Escreva uma frase por linha, sem numeração, sem marcadores, sem títulos e sem comentários, só as frases, e use frases completas que terminem com ponto.`;
+  const ok = h('p', { class: 'nota', role: 'status' });
+  return h('details', { class: 'dica' }, h('summary', { text: '💡 Dica: peça as frases a uma IA gratuita' }),
+    h('p', { text: 'Cole o pedido abaixo no ChatGPT, no Claude, no Gemini ou em qualquer chat gratuito. Depois copie as frases que ele escrever e toque em COLAR aqui embaixo.' }),
+    h('div', { class: 'campo' }, h('label', { for: 'tema', text: 'Tema (opcional)' }), tema), h('div', { class: 'campo' }, n),
+    h('div', { class: 'linha' }, btn('COPIAR O PEDIDO', async () => { ok.textContent = (await copia(pedido())) ? 'Pedido copiado! Cole no chat da IA.' : 'Não consegui copiar.'; }, 'ouro'),
+      h('a', { class: 'btn vazio', href: 'https://chatgpt.com/', target: '_blank', rel: 'noopener' }, 'ABRIR CHATGPT'),
+      h('a', { class: 'btn vazio', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, 'ABRIR CLAUDE')), ok,
+    h('p', { class: 'nota', text: 'Confira as frases antes de usar: a IA pode errar. O texto só sai do seu aparelho quando você gera o código.' }));
+}
 function criar() {
   document.title = 'Criar tarefa · Pico Quiz';
   const D = { titulo: '', texto: '', frases: [], lacunas: [], modo: 'velocidade', tempo: 20 };
@@ -209,7 +223,13 @@ function criar() {
     tela(h('section', { class: 'cartao' }, passos(1), h('h1', { text: 'COMPLETE A FRASE' }),
       h('p', { class: 'nota', text: 'Passo 1: o texto. As frases ficam só no seu aparelho até você gerar o código.' }), msg,
       h('div', { class: 'campo' }, h('label', { for: 'tit', text: 'Título da tarefa' }), tit),
-      h('div', { class: 'campo' }, h('label', { for: 'txt', text: 'Frases (uma por linha)' }), txt),
+      dica(txt, msg),
+      h('div', { class: 'campo' }, h('label', { for: 'txt', text: 'Frases (uma por linha)' }), txt,
+        h('div', { class: 'linha', style: 'margin-top:8px' }, btn('📋 COLAR', async () => {
+          try { const t = (await navigator.clipboard.readText()).trim(); if (!t) return aviso(msg, 'A área de transferência está vazia. Copie as frases antes.');
+            txt.value = (txt.value.trim() ? txt.value.trim() + '\n' : '') + t.replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, ''); aviso(msg, null);
+          } catch { aviso(msg, 'O navegador não deixou colar sozinho. Toque no campo e use "Colar" do menu (ou Ctrl+V).'); }
+        }, 'vazio'), btn('LIMPAR', () => { txt.value = ''; }, 'vazio'))),
       h('div', { class: 'campo' }, foto, arq, st),
       h('div', { class: 'linha' }, btn('VOLTAR', () => ir('/'), 'vazio'), btn('ESCOLHER LACUNAS', () => {
         const f = frasesDoTexto(txt.value);
