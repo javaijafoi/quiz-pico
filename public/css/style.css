@@ -140,3 +140,8 @@ textarea { min-height: 160px; resize: vertical; }
 .modal > div { max-width: 440px; }
 @media (min-width: 560px) { .codigo-gigante { font-size: 88px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.dica { background: #fff1b8; border: 3px solid var(--noite); padding: 12px; margin-bottom: 16px; }
+.dica summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.dica[open] summary { margin-bottom: 12px; }
+.dica .nota { color: var(--uva); }
