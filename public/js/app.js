@@ -1,6 +1,7 @@
 import { h, btn, rpc, MSG, ls, minhas, salvaMinha, embaralha, fmtTempo, restante, linkAluno, linkProf, copia, somLigado, alternaSom, somCerto, somErro, somFim, confete, chuva, flutua, contar, vibra } from './lib.js';
 import { frasesDoTexto, partes, reservatorio, lacunasDe, perguntas, textoDaLacuna, sortearErradas } from './lacuna.js';
 import { lerImagem, lenta } from './ocr.js';
+import { TIPOS, ORDEM, qCerta, qTexto } from './tipos.js';
 
 const app = document.getElementById('app');
 let limpar = []; // funções que desfazem temporizadores da tela atual
@@ -71,7 +72,7 @@ async function entrar(codigo) {
   const ap = h('input', { type: 'text', id: 'ap', maxlength: 20, autocomplete: 'nickname', 'aria-label': 'Seu apelido', placeholder: 'Seu apelido', value: ls.get('quiz.apelido', '') });
   const caixa = h('section', { class: 'cartao' },
     h('h1', { text: t.titulo.toUpperCase() }),
-    h('p', { class: 'nota', text: `${t.perguntas.length} ${t.perguntas.length === 1 ? 'lacuna' : 'lacunas'} · ${t.config.modo === 'calmo' ? 'sem pressa: vale só acertar' : 'quanto mais rápido, mais pontos'}` }),
+    h('p', { class: 'nota', text: `${(TIPOS[t.tipo]?.nome || 'Atividade')} · ${t.perguntas.length} ${t.perguntas.length === 1 ? 'item' : 'itens'} · ${t.config.modo === 'calmo' ? 'sem pressa: vale só acertar' : 'quanto mais rápido, mais pontos'}` }),
     t.encerrada ? erroBox(MSG.encerrada) : null,
     h('div', { class: 'campo' }, h('label', { for: 'ap', text: 'Como você quer aparecer no ranking?' }), ap),
     btn('JOGAR', async e => {
@@ -110,37 +111,40 @@ function jogar(t, s) {
     prog.children[i].classList.add('at');
     contador.textContent = `${i + 1} / ${n}`;
     const q = t.perguntas[i];
-    const ordem = embaralha(q.o.map((_, k) => k));
+    const ehDig = q.k === 'dig', ana = t.tipo === 'ana';
+    const ordem = ehDig ? [] : t.tipo === 'vf' ? q.o.map((_, k) => k) : embaralha(q.o.map((_, k) => k));
     let travou = false, t0 = performance.now(), raf;
-    const partesT = q.t.split('___');
+    const partesT = (ana ? (q.d ? 'Dica: ' + q.d : 'Monte a palavra') : q.t).split('___');
     const frase = h('p', { class: 'pergunta' }, partesT.flatMap((p, k) => k < partesT.length - 1 ? [fmtOut(p), h('span', { class: 'lac', 'aria-label': 'lacuna', text: '______' })] : [fmtOut(p)]));
     const retorno = h('div', { class: 'retorno' });
-    const ops = h('div', { class: 'opcoes', role: 'group', 'aria-label': 'Opções' });
-    const responder = async (orig, botao) => {
+    let ops = h('div', { class: 'opcoes', role: 'group', 'aria-label': 'Opções' }), valorDig = () => '', entrada = null;
+    const responder = async (orig, botao, texto) => {
       if (travou) return; travou = true; cancelAnimationFrame(raf);
       const ms = Math.round(performance.now() - t0);
       const antes = s.pontos;
-      ops.classList.add('travado');
+      ops.classList.add('travado'); ops.querySelectorAll('input,button').forEach(x => { x.disabled = true; });
       let r;
-      try { r = await rpc('quiz_responder', { p_jogada: s.id, p_i: i, p_resp: orig, p_ms: ms }); }
-      catch (e) { travou = false; ops.classList.remove('travado'); retorno.replaceChildren(erroBox(e.message)); t0 = performance.now() - ms; tique(); return; }
+      try { r = await rpc('quiz_responder', { p_jogada: s.id, p_i: i, p_resp: orig, p_ms: ms, ...(texto != null ? { p_texto: texto } : {}) }); }
+      catch (e) { travou = false; ops.classList.remove('travado'); ops.querySelectorAll('input,button').forEach(x => { x.disabled = false; }); retorno.replaceChildren(erroBox(e.message)); t0 = performance.now() - ms; tique(); return; }
       if (r.erro === 'ja_respondida') { s.res[i] = s.res[i] ?? false; salva(); return proxima(); }
       if (r.erro) { retorno.replaceChildren(erroBox(MSG[r.erro] || r.erro)); return; }
       s.res[i] = r.ok; s.pontos = r.pontos; if (r.ok) s.acertos++; streak = r.streak; salva();
       contar(pts, r.pontos, 500, antes); pts.classList.remove('bate'); void pts.offsetWidth; pts.classList.add('bate');
       prog.children[i].className = r.ok ? 'ok' : 'x';
-      [...ops.children].forEach(b => { const o = +b.dataset.o; if (o === r.certa) b.classList.add('certa'); else if (b === botao) b.classList.add('errada'); else b.classList.add('apagada'); });
+      const certaTxt = ehDig ? r.certa_txt : q.o[r.certa];
+      if (ehDig) entrada?.classList.add(r.ok ? 'certa' : 'errada');
+      else [...ops.children].forEach(b => { const o = +b.dataset.o; if (o === r.certa) b.classList.add('certa'); else if (b === botao) b.classList.add('errada'); else b.classList.add('apagada'); });
       // preenche a lacuna com a palavra certa
-      frase.querySelectorAll('.lac').forEach(l => { l.textContent = q.o[r.certa]; l.style.color = 'inherit'; });
+      frase.querySelectorAll('.lac').forEach(l => { l.textContent = certaTxt; l.style.color = 'inherit'; });
       (r.ok ? somCerto : somErro)();
-      const alvoB = ops.querySelector('.certa'), rc = (r.ok ? alvoB : botao || alvoB)?.getBoundingClientRect();
+      const alvoB = ehDig ? entrada : ops.querySelector('.certa'), rc = (r.ok ? alvoB : botao || alvoB)?.getBoundingClientRect();
       if (r.ok && rc) { confete(rc.left + rc.width / 2, rc.top + rc.height / 2, 28 + Math.min(streak, 6) * 8, 1 + Math.min(streak, 6) * .12); flutua('+' + r.ganho, rc.left + rc.width / 2, rc.top, '#ffc233'); if (streak >= 3) document.body.classList.add('chacoalha'), setTimeout(() => document.body.classList.remove('chacoalha'), 450); }
       else { vibra(120); document.body.classList.add('flash-erro'); setTimeout(() => document.body.classList.remove('flash-erro'), 300); }
       const ultimo = r.final || Array.from({ length: n }, (_, k) => s.res[k]).every(x => x != null);
       retorno.className = 'retorno ' + (r.ok ? 'ok' : 'no');
       retorno.replaceChildren(
         h('b', { text: r.ok ? `✓ ACERTOU +${r.ganho}` : (orig < 0 ? '⏱ ACABOU O TEMPO' : '✗ ERROU') }),
-        ...(r.ok ? (streak > 1 ? [h('span', { class: 'fogo', text: ` 🔥${streak}` })] : []) : [h('span', { text: ` · era “${q.o[r.certa]}”` })]));
+        ...(r.ok ? (streak > 1 ? [h('span', { class: 'fogo', text: ` 🔥${streak}` })] : []) : [h('span', { text: ` · era “${certaTxt}”` })]));
       // passa sozinho para a próxima; um toque em qualquer lugar adianta
       let seguiu = false;
       const segue = () => { if (seguiu) return; seguiu = true; clearTimeout(tm); document.removeEventListener('pointerdown', segue); proxima(); };
@@ -149,18 +153,34 @@ function jogar(t, s) {
       aoSair(() => { clearTimeout(tm); document.removeEventListener('pointerdown', segue); });
       if (ultimo) retorno.append(h('span', { class: 'toque', text: ' · fim!' }));
     };
+    if (ehDig && !ana) {
+      const inp = h('input', { type: 'text', class: 'resp-in', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, 'aria-label': 'Sua resposta', placeholder: 'Digite a resposta' });
+      const ok = btn('OK', () => { if (inp.value.trim()) responder(-1, null, inp.value); else inp.focus(); }, 'verde');
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok.click(); });
+      valorDig = () => inp.value; entrada = inp; ops = h('div', { class: 'resp-linha' }, inp, ok); setTimeout(() => inp.focus(), 50);
+    } else if (ehDig && ana) {
+      const letras = [...q.t]; let esc = [];
+      const slots = h('div', { class: 'slots' }), tiles = h('div', { class: 'tiles' });
+      const desenha = () => {
+        slots.replaceChildren(...letras.map((_, k) => h('button', { type: 'button', class: 'slot' + (esc[k] != null ? ' cheio' : ''), 'aria-label': `Letra ${k + 1}`, onclick: () => { if (esc[k] != null) { esc.splice(k, 1); desenha(); } } }, esc[k] != null ? letras[esc[k]].toUpperCase() : '')));
+        tiles.replaceChildren(...letras.map((c, k) => h('button', { type: 'button', class: 'tile', disabled: esc.includes(k) ? '' : null, onclick: () => { if (esc.length < letras.length && !travou) { esc.push(k); desenha(); if (esc.length === letras.length) setTimeout(() => responder(-1, null, valorDig()), 180); } } }, c.toUpperCase())));
+      };
+      valorDig = () => esc.map(k => letras[k]).join(''); entrada = slots;
+      ops = h('div', { class: 'anagrama' }, slots, tiles, h('div', { class: 'linha' }, btn('⌫ APAGAR', () => { esc.pop(); desenha(); }, 'vazio'), btn('LIMPAR', () => { esc = []; desenha(); }, 'vazio')));
+      desenha();
+    }
     ordem.forEach((orig, pos) => {
       const b = h('button', { type: 'button', class: 'op', 'data-o': orig, onclick: e => responder(orig, e.currentTarget) }, h('i', { class: 'forma', 'aria-hidden': 'true', text: FORMAS[pos] }), h('span', { text: q.o[orig] }));
       b.style.setProperty('--d', (pos * 70) + 'ms'); ops.append(b);
     });
-    const tecla = e => { const k = +e.key; if (k >= 1 && k <= ordem.length && !travou && !e.target.closest('input,textarea')) ops.children[k - 1].click(); };
+    const tecla = e => { const k = +e.key; if (!ehDig && k >= 1 && k <= ordem.length && !travou && !e.target.closest('input,textarea')) ops.children[k - 1].click(); };
     document.addEventListener('keydown', tecla); aoSair(() => document.removeEventListener('keydown', tecla));
     alvo.replaceChildren(h('section', { class: 'cartao caderno' }, frase, retorno), ops);
     const tique = () => {
       if (calmo) return; // modo calmo: sem relógio na tela, mas o servidor ainda limita ao tempo
       const f = Math.max(0, 1 - (performance.now() - t0) / tempo);
       barra.firstChild.style.width = (f * 100) + '%'; barra.className = 'barra' + (f < .2 ? ' perigo' : f < .5 ? ' aviso' : '');
-      if (f <= 0 && !travou) return responder(-1, null);
+      if (f <= 0 && !travou) return responder(-1, null, ehDig ? valorDig() : null);
       raf = requestAnimationFrame(tique);
     };
     tique(); aoSair(() => cancelAnimationFrame(raf));
@@ -219,8 +239,53 @@ function dica(txt, msg) {
 }
 function criar() {
   document.title = 'Criar tarefa · Pico Quiz';
-  const D = { titulo: '', texto: '', frases: [], lacunas: [], modo: 'velocidade', tempo: 20 };
+  const D = { tipo: 'lacuna', titulo: '', texto: '', frases: [], lacunas: [], perguntas: [], modo: 'velocidade', tempo: 20 };
   const passos = n => h('div', { class: 'passos', 'aria-label': `Passo ${n} de 4` }, [1, 2, 3, 4].map(k => h('i', { class: k <= n ? 'on' : '' })));
+
+  const passosT = (n, tot) => h('div', { class: 'passos', 'aria-label': `Passo ${n} de ${tot}` }, Array.from({ length: tot }, (_, k) => h('i', { class: k < n ? 'on' : '' })));
+
+  function escolher() {
+    tela(h('section', { class: 'cartao' }, h('h1', { text: 'QUE ATIVIDADE?' }), h('p', { class: 'nota', text: 'Escolha o formato. Você ainda pode voltar e trocar.' }),
+      h('div', { class: 'tipos' }, ORDEM.map(id => h('button', { type: 'button', class: 'tipo', onclick: () => { D.tipo = id; D.tempo = TIPOS[id].tempo ?? 20; D.texto = ''; id === 'lacuna' ? passo1() : lista(); } },
+        h('span', { class: 'ic', 'aria-hidden': 'true', text: TIPOS[id].icone }), h('b', { text: TIPOS[id].nome }), h('small', { text: TIPOS[id].desc })))),
+      h('p', { style: 'margin-top:16px' }, btn('VOLTAR', () => ir('/'), 'vazio'))));
+  }
+
+  // Atividades de uma linha por item (múltipla escolha, V/F, pares, digitada, anagrama).
+  function lista() {
+    const def = TIPOS[D.tipo]; const msg = h('div');
+    const tit = h('input', { type: 'text', id: 'tit', maxlength: 80, placeholder: def.nome, value: D.titulo });
+    const txt = h('textarea', { id: 'txt', placeholder: def.exemplo, 'aria-describedby': 'aj', style: 'min-height:200px' }); txt.value = D.texto;
+    const previa = h('div', { class: 'previa', role: 'status' });
+    const atualiza = () => {
+      D.texto = txt.value; const r = def.parse(txt.value); D.perguntas = r.perguntas;
+      previa.replaceChildren(h('b', { text: r.perguntas.length ? `✓ ${r.perguntas.length} ${def.rotulo}` : (txt.value.trim() ? '' : 'Escreva uma por linha, ou use a dica de IA acima.') }),
+        ...r.avisos.slice(0, 4).map(a => h('p', { class: 'aviso-l', text: '⚠ ' + a })), ...(r.avisos.length > 4 ? [h('p', { class: 'aviso-l', text: `…e mais ${r.avisos.length - 4} linhas com problema.` })] : []));
+    };
+    txt.addEventListener('input', atualiza);
+    const tema = h('input', { type: 'text', id: 'tema', maxlength: 80, placeholder: 'Ex.: animais, 5º ano' });
+    const qtd = h('select', { id: 'qtd', 'aria-label': 'Quantidade' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + (D.tipo === 'pares' ? ' pares' : D.tipo === 'ana' ? ' palavras' : ' itens'))));
+    const ok = h('p', { class: 'nota', role: 'status' });
+    const ia = h('details', { class: 'dica' }, h('summary', { text: '💡 Dica: peça a uma IA gratuita para gerar' }),
+      h('p', { text: 'Copie o pedido, cole no ChatGPT, Claude ou Gemini, depois copie a resposta e toque em COLAR.' }),
+      h('div', { class: 'campo' }, h('label', { for: 'tema', text: 'Tema (opcional)' }), tema), h('div', { class: 'campo' }, qtd),
+      h('div', { class: 'linha' }, btn('COPIAR O PEDIDO', async () => { ok.textContent = (await copia(def.prompt(tema.value.trim(), qtd.value))) ? 'Pedido copiado! Cole no chat da IA.' : 'Não consegui copiar.'; }, 'ouro'),
+        h('a', { class: 'btn vazio', href: 'https://chatgpt.com/', target: '_blank', rel: 'noopener' }, 'ABRIR CHATGPT'),
+        h('a', { class: 'btn vazio', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, 'ABRIR CLAUDE')), ok);
+    tela(h('section', { class: 'cartao' }, passosT(1, 2), h('h1', { text: def.nome.toUpperCase() }), h('p', { class: 'nota', id: 'aj', text: def.ajuda }), msg,
+      h('div', { class: 'campo' }, h('label', { for: 'tit', text: 'Título da tarefa' }), tit), ia,
+      h('div', { class: 'campo' }, h('label', { for: 'txt', text: 'Conteúdo (uma linha por item)' }), txt,
+        h('div', { class: 'linha', style: 'margin-top:8px' },
+          btn('📋 COLAR', async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (!t) return aviso(msg, 'A área de transferência está vazia.'); txt.value = (txt.value.trim() ? txt.value.trim() + '\n' : '') + t; aviso(msg, null); atualiza(); } catch { aviso(msg, 'O navegador não deixou colar sozinho. Toque no campo e cole com o menu (ou Ctrl+V).'); } }, 'vazio'),
+          btn('VER EXEMPLO', () => { txt.value = def.exemplo; atualiza(); }, 'vazio'), btn('LIMPAR', () => { txt.value = ''; atualiza(); }, 'vazio'))), previa,
+      h('div', { class: 'linha' }, btn('VOLTAR', escolher, 'vazio'), btn('CONTINUAR', () => {
+        D.titulo = tit.value.trim(); atualiza();
+        if (!D.perguntas.length) return aviso(msg, 'Ainda não há nenhum item válido. Veja o formato acima ou toque em VER EXEMPLO.');
+        if (D.perguntas.length > 60) return aviso(msg, 'O máximo é 60 itens por tarefa.');
+        passo4();
+      }, 'verde'))));
+    atualiza();
+  }
 
   function passo1() {
     const tit = h('input', { type: 'text', id: 'tit', maxlength: 80, placeholder: 'Ex.: Verbo ser e estar', value: D.titulo });
@@ -250,7 +315,7 @@ function criar() {
           } catch { aviso(msg, 'O navegador não deixou colar sozinho. Toque no campo e use "Colar" do menu (ou Ctrl+V).'); }
         }, 'vazio'), btn('LIMPAR', () => { txt.value = ''; }, 'vazio'))),
       h('div', { class: 'campo' }, foto, arq, st),
-      h('div', { class: 'linha' }, btn('VOLTAR', () => ir('/'), 'vazio'), btn('ESCOLHER LACUNAS', () => {
+      h('div', { class: 'linha' }, btn('VOLTAR', escolher, 'vazio'), btn('ESCOLHER LACUNAS', () => {
         const f = frasesDoTexto(txt.value);
         D.titulo = tit.value.trim(); D.texto = txt.value;
         if (!f.length) return aviso(msg, 'Escreva pelo menos uma frase.');
@@ -342,18 +407,18 @@ function criar() {
   function passo4() {
     const msg = h('div');
     const modo = (v, t, d) => h('label', {}, h('input', { type: 'radio', name: 'modo', value: v, checked: D.modo === v ? '' : null, onchange: () => { D.modo = v; } }), h('span', {}, h('b', { text: t }), d));
-    const tempo = h('select', { id: 'tempo', onchange: e => { D.tempo = +e.target.value; } }, [10, 15, 20, 30, 45, 60].map(s => h('option', { value: s, selected: s === D.tempo ? '' : null }, s + ' segundos')));
-    tela(h('section', { class: 'cartao' }, passos(4), h('h1', { text: 'COMO VAI VALER' }), msg,
+    const tempo = h('select', { id: 'tempo', onchange: e => { D.tempo = +e.target.value; } }, [...new Set([10, 15, 20, 30, 40, 45, 60, 90, D.tempo])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === D.tempo ? '' : null }, s + ' segundos')));
+    tela(h('section', { class: 'cartao' }, D.tipo === 'lacuna' ? passos(4) : passosT(2, 2), h('h1', { text: 'COMO VAI VALER' }), msg,
       h('div', { class: 'campo' }, h('label', { text: 'Pontuação' }), h('div', { class: 'escolha' },
         modo('velocidade', 'Corrida', 'Acertou rápido, ganha mais (de 500 a 1000 por lacuna).'),
         modo('calmo', 'Sem pressa', 'Cada acerto vale 1000, sem relógio na tela. Bom para crianças.'))),
       h('div', { class: 'campo' }, h('label', { for: 'tempo', text: 'Tempo máximo por lacuna' }), tempo),
       h('p', { class: 'nota', text: 'Acertos seguidos dão bônus de até 250 pontos. A tarefa e o código somem sozinhos em 24 horas.' }),
-      h('div', { class: 'linha' }, btn('VOLTAR', passo3, 'vazio'), btn('GERAR CÓDIGO', async e => {
+      h('div', { class: 'linha' }, btn('VOLTAR', D.tipo === 'lacuna' ? passo3 : lista, 'vazio'), btn('GERAR CÓDIGO', async e => {
         const b = e.currentTarget; b.disabled = true; b.textContent = 'GERANDO…';
         try {
-          const r = await rpc('quiz_criar', { p_titulo: D.titulo || 'Complete a frase', p_tipo: 'lacuna', p_perguntas: perguntas(D.frases, D.lacunas), p_config: { modo: D.modo, tempo: D.tempo } });
-          salvaMinha({ codigo: r.codigo, token: r.token, titulo: D.titulo || 'Complete a frase', expira_em: r.expira_em });
+          const r = await rpc('quiz_criar', { p_titulo: D.titulo || TIPOS[D.tipo].nome, p_tipo: D.tipo, p_perguntas: D.tipo === 'lacuna' ? perguntas(D.frases, D.lacunas) : D.perguntas, p_config: { modo: D.modo, tempo: D.tempo } });
+          salvaMinha({ codigo: r.codigo, token: r.token, titulo: D.titulo || TIPOS[D.tipo].nome, expira_em: r.expira_em });
           pronto(r);
         } catch (er) { aviso(msg, er.message); b.disabled = false; b.textContent = 'GERAR CÓDIGO'; }
       }, 'ouro'))));
@@ -373,7 +438,7 @@ function criar() {
       h('p', { text: 'Veja quem já respondeu, o ranking e quais lacunas mais deram trabalho. Este endereço é só seu: guarde-o (também fica salvo neste aparelho).' }),
       h('div', { class: 'linha' }, btn('ABRIR PAINEL', () => ir(`/painel/${r.codigo}#${r.token}`), 'ouro'), btn('COPIAR LINK DO PAINEL', cp(prof, 'Link do painel copiado.'), 'vazio'))));
   }
-  passo1();
+  escolher();
 }
 
 // ---------- painel do professor ----------
@@ -413,13 +478,13 @@ async function painel(codigo, token) {
       h('section', { class: 'cartao' }, h('h2', { text: 'RESUMO' }),
         h('p', { text: `${fin.length} ${fin.length === 1 ? 'aluno terminou' : 'alunos terminaram'}${andam ? `, ${andam} ainda jogando` : ''}.${media != null ? ` Média de acertos: ${media}%.` : ''}` }),
         ordenadas.length ? h('p', { class: 'nota', text: 'Lacunas que mais deram trabalho:' }) : null,
-        ordenadas.slice(0, 3).map(x => h('div', { class: 'bloco' }, h('p', { class: 't', text: x.q.t.replace('___', '[ ' + x.q.o[x.q.c] + ' ]') }), h('span', { class: 'pbar' }, h('i', { style: `width:${x.pct}%` })), ' ' + x.pct + '% acertaram'))),
+        ordenadas.slice(0, 3).map(x => h('div', { class: 'bloco' }, h('p', { class: 't', text: qTexto(x.q, p.tipo) }), h('span', { class: 'pbar' }, h('i', { style: `width:${x.pct}%` })), ' ' + x.pct + '% acertaram'))),
       h('section', { class: 'cartao' }, h('h2', { text: 'ALUNOS' }),
         p.jogadas.length ? h('div', { class: 'rolagem' }, h('table', { class: 'tabela' }, h('thead', {}, h('tr', {}, ['#', 'APELIDO', 'PONTOS', 'ACERTOS', 'TEMPO'].map(c => h('th', { text: c })))),
           h('tbody', {}, p.jogadas.map((j, k) => h('tr', { class: j.final ? '' : 'nf' }, h('td', { text: k + 1 }), h('td', { text: j.apelido + (j.final ? '' : ' (jogando)') }), h('td', { text: j.pontos }), h('td', { text: `${j.acertos}/${nq()}` }), h('td', { text: fmtTempo(j.tempo_ms) })))))) : h('p', { class: 'nota', text: 'Ainda ninguém entrou. Passe o código para a turma.' }),
         h('div', { class: 'linha', style: 'margin-top:16px' }, btn('ATUALIZAR', atualiza, 'vazio'), btn('BAIXAR PLANILHA (CSV)', () => csv(p), 'vazio'))),
       h('section', { class: 'cartao' }, h('h2', { text: 'LACUNA POR LACUNA' }),
-        porQ.map(x => h('div', { class: 'bloco' }, h('p', { class: 't', text: `${x.i + 1}. ` + x.q.t.replace('___', '[ ' + x.q.o[x.q.c] + ' ]') }),
+        porQ.map(x => h('div', { class: 'bloco' }, h('p', { class: 't', text: `${x.i + 1}. ` + qTexto(x.q, p.tipo) }),
           x.n ? h('span', null, h('span', { class: 'pbar' }, h('i', { style: `width:${x.pct}%` })), ` ${x.pct}% acertaram (${x.n} respostas)`) : h('span', { class: 'nota', text: 'Sem respostas ainda' })))),
       h('section', { class: 'cartao' }, h('h2', { text: 'ZONA DE PERIGO' }), h('p', { class: 'nota', text: 'Apaga a tarefa e todas as respostas agora. O código para de funcionar.' }), apagar));
   };
@@ -429,7 +494,7 @@ async function painel(codigo, token) {
 }
 function csv(p) {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  const linhas = [['Apelido', 'Pontos', 'Acertos', 'Total', 'Tempo (s)', 'Terminou', ...p.perguntas.map((x, i) => `L${i + 1}: ${x.o[x.c]}`)].map(q).join(',')];
+  const linhas = [['Apelido', 'Pontos', 'Acertos', 'Total', 'Tempo (s)', 'Terminou', ...p.perguntas.map((x, i) => `L${i + 1}: ${qCerta(x)}`)].map(q).join(',')];
   p.jogadas.forEach(j => linhas.push([j.apelido, j.pontos, j.acertos, p.perguntas.length, Math.round(j.tempo_ms / 1000), j.final ? 'sim' : 'não', ...p.perguntas.map((_, i) => { const r = j.respostas.find(x => x.i === i); return r ? (r.ok ? 'certo' : 'errado') : ''; })].map(q).join(',')));
   const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + linhas.join('\n')], { type: 'text/csv' })), download: `quiz-${p.codigo}.csv` }); a.click();
 }

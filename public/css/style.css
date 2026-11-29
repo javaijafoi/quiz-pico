@@ -218,3 +218,26 @@ textarea { min-height: 160px; resize: vertical; }
 .rank.mini li { animation: entra .35s both; }
 .rank.mini li:nth-child(1) { animation-delay: .5s; } .rank.mini li:nth-child(2) { animation-delay: .6s; } .rank.mini li:nth-child(3) { animation-delay: .7s; } .rank.mini li:nth-child(4) { animation-delay: .8s; } .rank.mini li:nth-child(5) { animation-delay: .9s; } .rank.mini li:nth-child(6) { animation-delay: 1s; }
 @media (prefers-reduced-motion: reduce) { .em-jogo .opcoes .op, .rank.mini li { animation: none !important; } }
+
+/* ===== Escolha de atividade, listas, digitar e anagrama ===== */
+.tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 380px) { .tipos { grid-template-columns: 1fr; } }
+.tipo { text-align: left; font: inherit; background: var(--branco); color: var(--noite); border: var(--px) solid var(--noite); box-shadow: 0 var(--px) 0 var(--noite); padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; border-radius: 0; min-height: 120px; }
+.tipo:hover { background: #fff1b8; } .tipo:active { transform: translateY(var(--px)); box-shadow: none; }
+.tipo:focus-visible { outline: 4px solid var(--ouro); outline-offset: 2px; }
+.tipo .ic { font-size: 32px; line-height: 1.1; } .tipo b { font-size: 18px; } .tipo small { font-size: 15px; color: var(--lavanda); }
+.previa { min-height: 28px; margin: 8px 0 16px; font-weight: 700; color: var(--certo-esc); }
+.aviso-l { color: var(--vinho); font-weight: 400; margin: 4px 0 0; font-size: 16px; }
+.resp-linha { display: flex; gap: 10px; }
+.resp-in { flex: 1; min-width: 0; font: 700 24px var(--texto); padding: 14px; background: var(--branco); color: var(--noite); border: var(--px) solid var(--noite); border-radius: 0; }
+.resp-in.certa { background: #bff0d3; border-color: var(--certo-esc); } .resp-in.errada { background: #ffd0d0; border-color: var(--vinho); }
+.resp-linha .btn { min-height: 0; padding: 0 22px; font-size: 22px; }
+.anagrama { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.slots, .tiles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.slot { width: 38px; height: 46px; font: 20px var(--titulo); color: var(--noite); background: var(--papel); border: 3px solid var(--indigo); border-bottom-width: 6px; border-radius: 0; cursor: pointer; padding: 0; }
+.slot.cheio { background: var(--ouro); border-color: var(--noite); }
+.slots.certa .slot { background: var(--certo); border-color: var(--noite); } .slots.errada .slot { background: var(--erro); border-color: var(--noite); }
+.tile { width: 46px; height: 52px; font: 20px var(--titulo); color: var(--branco); background: var(--azul); border: var(--px) solid var(--noite); box-shadow: 0 var(--px) 0 var(--noite); border-radius: 0; cursor: pointer; padding: 0; animation: entra .3s both; }
+.tile:active { transform: translateY(var(--px)); box-shadow: none; }
+.tile[disabled] { opacity: .2; box-shadow: none; transform: translateY(var(--px)); cursor: default; }
+.anagrama .linha { width: 100%; }
