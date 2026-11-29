@@ -274,7 +274,7 @@ function criar() {
         h('p', { style: 'margin:8px 0 0' }, h('button', { type: 'button', class: 'btn vazio', style: 'min-height:40px;padding:4px 12px;font-size:16px', onclick: sorteia }, '🎲 Sortear outras')));
     });
     tela(h('section', { class: 'cartao' }, passos(3), h('h1', { text: 'OPÇÕES ERRADAS' }),
-      h('p', { class: 'nota', text: 'Passo 3: o app já sorteou opções erradas com palavras do seu texto. Troque as que não servirem, ou peça opções mais parecidas a uma IA (caixa abaixo). Deixe em branco para ter menos opções.' }), msg, dicaOpcoes(), blocos,
+      h('p', { class: 'nota', text: 'Passo 3: escolha de onde vêm as opções erradas e depois ajuste cada uma. Deixe em branco para ter menos opções.' }), msg, dicaOpcoes(), blocos,
       h('div', { class: 'linha' }, btn('VOLTAR', passo2, 'vazio'), btn('CONTINUAR', () => {
         if (D.lacunas.some(l => !l.erradas.some(x => x.trim() && x.trim().toLowerCase() !== l.certa.toLowerCase()))) return aviso(msg, 'Cada lacuna precisa de pelo menos uma opção errada.');
         passo4();
@@ -301,13 +301,23 @@ function criar() {
       });
       ok.textContent = 'Opções aplicadas!' + (ruins ? ` Em ${ruins} ${ruins === 1 ? 'linha' : 'linhas'} a primeira palavra não era a certa: confira.` : '') + ' Revise abaixo.';
     };
-    return h('details', { class: 'dica' }, h('summary', { text: '💡 Dica: opções erradas mais parecidas, com ajuda de uma IA gratuita' }),
+    const painelIA = h('div', { class: 'dica', hidden: '' },
       h('p', { text: '1) Copie o pedido e cole no ChatGPT, Claude ou Gemini. 2) Copie a resposta dele e cole aqui embaixo. 3) Toque em USAR AS OPÇÕES.' }),
       h('div', { class: 'linha' }, btn('COPIAR O PEDIDO', async () => { ok.textContent = (await copia(pedido())) ? 'Pedido copiado! Cole no chat da IA.' : 'Não consegui copiar.'; }, 'ouro'),
         h('a', { class: 'btn vazio', href: 'https://chatgpt.com/', target: '_blank', rel: 'noopener' }, 'ABRIR CHATGPT'),
         h('a', { class: 'btn vazio', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, 'ABRIR CLAUDE')),
       h('div', { class: 'campo', style: 'margin-top:12px' }, h('label', { for: 'resp', text: 'Resposta da IA (uma linha por lacuna)' }), resp),
       h('div', { class: 'linha' }, btn('📋 COLAR', async () => { try { resp.value = (await navigator.clipboard.readText()).trim(); } catch { ok.textContent = 'O navegador não deixou colar sozinho. Toque no campo e cole com o menu (ou Ctrl+V).'; } }, 'vazio'), btn('USAR AS OPÇÕES', aplica, 'verde')), ok);
+    const painelSorteio = h('div', { class: 'linha' }, btn('🎲 SORTEAR DE NOVO TODAS', () => D.lacunas.forEach(l => { l.erradas = sortearErradas(l.certa, D.reserva); l.preenche?.(); }), 'vazio'));
+    const mostra = m => {
+      painelIA.hidden = m !== 'ia'; painelSorteio.hidden = m !== 'sorteio'; ok.textContent = '';
+      if (m === 'manual') { D.lacunas.forEach(l => { l.erradas = []; l.preenche?.(); }); document.querySelector('.dist input')?.focus(); }
+    };
+    const modo = (v, t, d, on) => h('label', {}, h('input', { type: 'radio', name: 'omodo', value: v, checked: on ? '' : null, onchange: () => mostra(v) }), h('span', {}, h('b', { text: t }), d));
+    painelIA.hidden = true;
+    return h('div', { class: 'campo' }, h('label', { text: 'De onde vêm as opções erradas?' }),
+      h('div', { class: 'escolha' }, modo('sorteio', '🎲 Sorteio', 'Palavras do próprio texto.', true), modo('ia', '🤖 IA gratuita', 'Palavras mais parecidas.'), modo('manual', '✍️ Eu escrevo', 'Limpa tudo para você digitar.')),
+      h('p', { class: 'nota' }, 'Em qualquer um dos três você pode editar cada opção logo abaixo.'), painelSorteio, painelIA);
   }
 
   function passo4() {

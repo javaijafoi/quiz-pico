@@ -145,3 +145,4 @@ textarea { min-height: 160px; resize: vertical; }
 .dica summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .dica[open] summary { margin-bottom: 12px; }
 .dica .nota { color: var(--uva); }
+[hidden] { display: none !important; }
