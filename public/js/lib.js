@@ -79,3 +79,54 @@ export function bip(notas) {
 export const somCerto = () => bip([[660, .09], [880, .14]]);
 export const somErro = () => bip([[220, .16], [165, .22]]);
 export const somFim = () => bip([[523, .1], [659, .1], [784, .1], [1047, .22]]);
+
+// ===== Efeitos (confete em pixels, números flutuantes, contagem). Respeitam "reduzir movimento". =====
+const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CORES = ['#ffc233', '#2fbf71', '#4f6bed', '#ff8a3d', '#e5484d', '#8ea2ff', '#f4ecd8', '#c46bff'];
+let tela2, ctx2, parts = [], rodando = false;
+function prepara() {
+  if (tela2) return;
+  tela2 = document.createElement('canvas'); tela2.setAttribute('aria-hidden', 'true');
+  tela2.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
+  document.body.append(tela2); ctx2 = tela2.getContext('2d');
+  const ajusta = () => { tela2.width = innerWidth; tela2.height = innerHeight; }; ajusta(); addEventListener('resize', ajusta);
+}
+function laco() {
+  ctx2.clearRect(0, 0, tela2.width, tela2.height);
+  parts = parts.filter(p => p.y < tela2.height + 20 && p.vida > 0);
+  for (const p of parts) {
+    p.vx *= .99; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vida--; p.rot += p.vr;
+    ctx2.save(); ctx2.translate(Math.round(p.x), Math.round(p.y)); ctx2.rotate(p.rot); ctx2.fillStyle = p.c; ctx2.globalAlpha = Math.min(1, p.vida / 20);
+    ctx2.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); ctx2.restore();
+  }
+  if (parts.length) requestAnimationFrame(laco); else { rodando = false; ctx2.clearRect(0, 0, tela2.width, tela2.height); }
+}
+// Explosão de confete a partir de (x, y).
+export function confete(x, y, n = 30, forca = 1) {
+  if (quieto()) return; prepara();
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = (3 + Math.random() * 7) * forca;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4 * forca, g: .28, c: CORES[i % CORES.length], s: 6 + Math.floor(Math.random() * 3) * 2, rot: 0, vr: (Math.random() - .5) * .4, vida: 70 + Math.random() * 40 });
+  }
+  if (!rodando) { rodando = true; requestAnimationFrame(laco); }
+}
+// Chuva de confete do alto da tela.
+export function chuva(n = 90) {
+  if (quieto()) return; prepara();
+  for (let i = 0; i < n; i++) parts.push({ x: Math.random() * innerWidth, y: -10 - Math.random() * 200, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, g: .05, c: CORES[i % CORES.length], s: 6 + Math.floor(Math.random() * 3) * 2, rot: 0, vr: (Math.random() - .5) * .3, vida: 200 + Math.random() * 80 });
+  if (!rodando) { rodando = true; requestAnimationFrame(laco); }
+}
+// Texto que sobe e some (ex.: +950).
+export function flutua(txt, x, y, cor = '#ffc233') {
+  if (quieto()) return;
+  const e = h('div', { class: 'flutua', 'aria-hidden': 'true', text: txt, style: `left:${x}px;top:${y}px;color:${cor}` });
+  document.body.append(e); setTimeout(() => e.remove(), 1000);
+}
+// Número que "conta" até o valor final.
+export function contar(el, ate, ms = 900, de = 0) {
+  if (quieto() || ate === de) { el.textContent = ate; return; }
+  const t0 = performance.now();
+  const f = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(de + (ate - de) * e); if (k < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+export const vibra = ms => { try { navigator.vibrate?.(ms); } catch {} };
