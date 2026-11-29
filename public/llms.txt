@@ -1,0 +1,9 @@
+# Pico Quiz
+
+> Tarefas para alunos com código de 4 caracteres, pontuação e ranking, sem login. Feito por Peter (https://javaijafoi.dev/).
+
+O professor monta uma tarefa de "complete a frase" (digitando, ou fotografando com leitura de texto no navegador), escolhe quais palavras viram lacuna, e recebe um código de 4 caracteres válido por 24 horas. Os alunos entram com o código e um apelido, escolhem a palavra certa, ganham pontos (mais rápido, mais pontos, ou modo sem pressa) e veem o ranking. O professor acompanha tudo em um painel.
+
+- App: https://quiz.javaijafoi.dev/
+- Código-fonte: https://github.com/javaijafoi/quiz-pico
+- Portfólio: https://javaijafoi.dev/
