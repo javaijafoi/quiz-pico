@@ -2,7 +2,6 @@
   "outputDirectory": "public",
   "buildCommand": "",
   "installCommand": "",
-  "cleanUrls": true,
   "rewrites": [
     { "source": "/c/:codigo", "destination": "/index.html" },
     { "source": "/painel/:codigo", "destination": "/index.html" },
