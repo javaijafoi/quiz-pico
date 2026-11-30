@@ -276,3 +276,6 @@ textarea { min-height: 160px; resize: vertical; }
 .mem.aberta, .mem.par { background: var(--papel); color: var(--noite); }
 .mem.aberta .verso, .mem.par .verso { display: block; } .mem.aberta .frente, .mem.par .frente { display: none; }
 .mem.par { background: var(--ouro); animation: entra .3s both; }
+
+.formatos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.formatos span { font-size: 14px; font-weight: 700; padding: 4px 8px; background: var(--indigo); color: var(--papel); border: 2px solid var(--noite); }
