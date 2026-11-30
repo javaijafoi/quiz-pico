@@ -260,3 +260,19 @@ textarea { min-height: 160px; resize: vertical; }
 .tecla { height: 40px; font: var(--p2) var(--titulo); color: var(--branco); background: var(--azul); border: var(--px) solid var(--noite); box-shadow: 0 var(--px) 0 var(--noite); border-radius: 0; cursor: pointer; padding: 0; }
 .tecla:active { transform: translateY(var(--px)); box-shadow: none; }
 .tecla[disabled] { opacity: .25; box-shadow: none; transform: translateY(var(--px)); cursor: default; }
+
+/* Estudo: cartas e memória */
+.est-prog { font: 16px var(--titulo); color: var(--papel); }
+.carta { display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; width: 100%; min-height: 200px; padding: 16px; background: transparent; border: 0; color: var(--noite); cursor: pointer; text-align: center; }
+.carta small { font: 8px var(--titulo); color: var(--indigo); }
+.carta span { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.carta.vira { animation: vira .3s both; }
+@keyframes vira { from { transform: rotateX(90deg); } to { transform: none; } }
+.acoes-carta { margin-top: 12px; }
+.acoes-carta .btn { flex: 1; align-self: stretch; }
+.memoria { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 6px; }
+.mem { position: relative; aspect-ratio: 3 / 4; padding: 4px; background: var(--azul); color: var(--branco); border: var(--px) solid var(--noite); box-shadow: 0 var(--px) 0 var(--noite); border-radius: 0; cursor: pointer; font: 700 13px/1.15 'Atkinson Hyperlegible', sans-serif; overflow: hidden; word-break: break-word; }
+.mem .verso { display: none; } .mem .frente { font: 16px var(--titulo); }
+.mem.aberta, .mem.par { background: var(--papel); color: var(--noite); }
+.mem.aberta .verso, .mem.par .verso { display: block; } .mem.aberta .frente, .mem.par .frente { display: none; }
+.mem.par { background: var(--ouro); animation: entra .3s both; }
