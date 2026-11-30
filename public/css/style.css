@@ -241,3 +241,19 @@ textarea { min-height: 160px; resize: vertical; }
 .tile:active { transform: translateY(var(--px)); box-shadow: none; }
 .tile[disabled] { opacity: .2; box-shadow: none; transform: translateY(var(--px)); cursor: default; }
 .anagrama .linha { width: 100%; }
+
+/* Forca */
+.forca { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.forca-vidas { display: flex; gap: 6px; font-size: 20px; }
+.forca-vidas .v { font-style: normal; color: var(--vermelho, #e04a4a); transition: transform .2s, opacity .2s; }
+.forca-vidas .v.morta { opacity: .2; transform: scale(.7); filter: grayscale(1); }
+.forca-pal { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; min-height: 40px; }
+.forca-pal .fl { width: 28px; height: 36px; display: grid; place-items: center; font: 16px var(--titulo); border-bottom: var(--px) solid var(--papel); color: var(--papel); animation: entra .25s both; }
+.forca-pal .fl.esp { border-color: transparent; width: 14px; }
+.forca-pal .fl.cheia { color: var(--ouro); }
+.forca-pal.certa .fl { color: var(--verde, #2f9e5b); }
+.forca-pal.errada .fl { color: var(--vermelho, #e04a4a); }
+.forca-teclas { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: 100%; max-width: 380px; }
+.tecla { height: 40px; font: 16px var(--titulo); color: var(--branco); background: var(--azul); border: var(--px) solid var(--noite); box-shadow: 0 var(--px) 0 var(--noite); border-radius: 0; cursor: pointer; padding: 0; }
+.tecla:active { transform: translateY(var(--px)); box-shadow: none; }
+.tecla[disabled] { opacity: .25; box-shadow: none; transform: translateY(var(--px)); cursor: default; }

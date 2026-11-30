@@ -111,9 +111,9 @@ function jogar(t, s) {
     prog.children[i].classList.add('at');
     contador.textContent = `${i + 1} / ${n}`;
     const q = t.perguntas[i];
-    const ehDig = q.k === 'dig', ana = t.tipo === 'ana';
+    const ehDig = q.k === 'dig', ana = t.tipo === 'ana', forca = t.tipo === 'forca';
     const ordem = ehDig ? [] : t.tipo === 'vf' ? q.o.map((_, k) => k) : embaralha(q.o.map((_, k) => k));
-    let travou = false, t0 = performance.now(), raf;
+    let travou = false, esgotou = false, t0 = performance.now(), raf;
     const partesT = (ana ? (q.d ? 'Dica: ' + q.d : 'Monte a palavra') : q.t).split('___');
     const frase = h('p', { class: 'pergunta' }, partesT.flatMap((p, k) => k < partesT.length - 1 ? [fmtOut(p), h('span', { class: 'lac', 'aria-label': 'lacuna', text: '______' })] : [fmtOut(p)]));
     const retorno = h('div', { class: 'retorno' });
@@ -143,7 +143,7 @@ function jogar(t, s) {
       const ultimo = r.final || Array.from({ length: n }, (_, k) => s.res[k]).every(x => x != null);
       retorno.className = 'retorno ' + (r.ok ? 'ok' : 'no');
       retorno.replaceChildren(
-        h('b', { text: r.ok ? `✓ ACERTOU +${r.ganho}` : (orig < 0 ? '⏱ ACABOU O TEMPO' : '✗ ERROU') }),
+        h('b', { text: r.ok ? `✓ ACERTOU +${r.ganho}` : (esgotou ? '⏱ ACABOU O TEMPO' : '✗ ERROU') }),
         ...(r.ok ? (streak > 1 ? [h('span', { class: 'fogo', text: ` 🔥${streak}` })] : []) : [h('span', { text: ` · era “${certaTxt}”` })]));
       // passa sozinho para a próxima; um toque em qualquer lugar adianta
       let seguiu = false;
@@ -153,7 +153,7 @@ function jogar(t, s) {
       aoSair(() => { clearTimeout(tm); document.removeEventListener('pointerdown', segue); });
       if (ultimo) retorno.append(h('span', { class: 'toque', text: ' · fim!' }));
     };
-    if (ehDig && !ana) {
+    if (ehDig && !ana && !forca) {
       const inp = h('input', { type: 'text', class: 'resp-in', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, 'aria-label': 'Sua resposta', placeholder: 'Digite a resposta' });
       const ok = btn('OK', () => { if (inp.value.trim()) responder(-1, null, inp.value); else inp.focus(); }, 'verde');
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok.click(); });
@@ -168,6 +168,36 @@ function jogar(t, s) {
       valorDig = () => esc.map(k => letras[k]).join(''); entrada = slots;
       ops = h('div', { class: 'anagrama' }, slots, tiles, h('div', { class: 'linha' }, btn('⌫ APAGAR', () => { esc.pop(); desenha(); }, 'vazio'), btn('LIMPAR', () => { esc = []; desenha(); }, 'vazio')));
       desenha();
+    } else if (forca) {
+      const MAX = 6, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; let usadas = '';
+      const palavra = h('div', { class: 'forca-pal', 'aria-live': 'polite' }), vidas = h('div', { class: 'forca-vidas' }), teclas = h('div', { class: 'forca-teclas' });
+      let padrao = null;
+      const pinta = r => {
+        padrao = r.padrao;
+        palavra.replaceChildren(...r.padrao.map(c => h('span', { class: 'fl' + (c === ' ' ? ' esp' : c === null ? '' : ' cheia') }, c === null ? '' : c === ' ' ? '' : c.toUpperCase())));
+        vidas.replaceChildren(...Array.from({ length: MAX }, (_, k) => h('i', { class: k < MAX - r.erros ? 'v' : 'v morta', text: '♥' })));
+        vidas.setAttribute('aria-label', `${MAX - r.erros} vidas`);
+        teclas.querySelectorAll('button').forEach(b => { b.disabled = usadas.includes(b.dataset.l.toLowerCase()) || travou; });
+      };
+      const consulta = async () => {
+        const r = await rpc('quiz_forca', { p_jogada: s.id, p_i: i, p_letras: usadas });
+        if (r.erro) throw new Error(MSG[r.erro] || r.erro);
+        return r;
+      };
+      let seq = 0, fim = false;
+      ABC.split('').forEach(L => teclas.append(h('button', { type: 'button', class: 'tecla', 'data-l': L, disabled: 'disabled', onclick: async e => {
+        if (travou || fim) return; usadas += L.toLowerCase(); e.currentTarget.disabled = true; const meu = ++seq;
+        try {
+          const r = await consulta(); if (meu !== seq || fim) return;
+          const errou = r.erros > (pinta.erros ?? 0); pinta.erros = r.erros; pinta(r);
+          errou ? (vibra(60), somErro()) : somCerto();
+          if (r.completo) { fim = true; responder(-1, null, r.padrao.join('')); }
+          else if (r.erros >= MAX) { fim = true; responder(-1, null, ''); }
+        } catch (err) { retorno.replaceChildren(erroBox(err.message)); }
+      } }, L)));
+      valorDig = () => (padrao || []).map(c => c ?? '_').join(''); entrada = palavra;
+      ops = h('div', { class: 'forca' }, vidas, palavra, teclas);
+      consulta().then(pinta).catch(e => retorno.replaceChildren(erroBox(e.message)));
     }
     ordem.forEach((orig, pos) => {
       const b = h('button', { type: 'button', class: 'op', 'data-o': orig, onclick: e => responder(orig, e.currentTarget) }, h('i', { class: 'forma', 'aria-hidden': 'true', text: FORMAS[pos] }), h('span', { text: q.o[orig] }));
@@ -180,7 +210,7 @@ function jogar(t, s) {
       if (calmo) return; // modo calmo: sem relógio na tela, mas o servidor ainda limita ao tempo
       const f = Math.max(0, 1 - (performance.now() - t0) / tempo);
       barra.firstChild.style.width = (f * 100) + '%'; barra.className = 'barra' + (f < .2 ? ' perigo' : f < .5 ? ' aviso' : '');
-      if (f <= 0 && !travou) return responder(-1, null, ehDig ? valorDig() : null);
+      if (f <= 0 && !travou) { esgotou = true; return responder(-1, null, ehDig ? valorDig() : null); }
       raf = requestAnimationFrame(tique);
     };
     tique(); aoSair(() => cancelAnimationFrame(raf));
@@ -264,7 +294,7 @@ function criar() {
     };
     txt.addEventListener('input', atualiza);
     const tema = h('input', { type: 'text', id: 'tema', maxlength: 80, placeholder: 'Ex.: animais, 5º ano' });
-    const qtd = h('select', { id: 'qtd', 'aria-label': 'Quantidade' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + (D.tipo === 'pares' ? ' pares' : D.tipo === 'ana' ? ' palavras' : ' itens'))));
+    const qtd = h('select', { id: 'qtd', 'aria-label': 'Quantidade' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + (D.tipo === 'pares' ? ' pares' : D.tipo === 'ana' || D.tipo === 'forca' ? ' palavras' : ' itens'))));
     const ok = h('p', { class: 'nota', role: 'status' });
     const ia = h('details', { class: 'dica' }, h('summary', { text: '💡 Dica: peça a uma IA gratuita para gerar' }),
       h('p', { text: 'Copie o pedido, cole no ChatGPT, Claude ou Gemini, depois copie a resposta e toque em COLAR.' }),
