@@ -72,6 +72,17 @@ function parseForca(txt) {
   return { perguntas, avisos };
 }
 
+function parseCartas(txt) {
+  const perguntas = [], avisos = [];
+  linhas(txt).forEach((l, i) => {
+    const m = l.match(/^(.+?)\s*(?:=|\|)\s*(.+)$/);
+    if (!m || m[1].length > 100 || m[2].length > 160) return avisos.push(`Linha ${i + 1}: use termo = significado (até 100 e 160 letras).`);
+    perguntas.push({ k: 'card', t: m[1].trim(), b: m[2].trim() });
+  });
+  if (perguntas.length === 1) avisos.push('Escreva pelo menos 2 itens.');
+  return { perguntas: perguntas.length < 2 ? [] : perguntas, avisos };
+}
+
 const aviso = 'Escreva só as linhas, sem numeração, sem comentários e sem linhas em branco.';
 export const TIPOS = {
   lacuna: { nome: 'Complete a frase', icone: '✏️', desc: 'Escolha as palavras que viram lacuna.' },
@@ -110,6 +121,20 @@ export const TIPOS = {
     parse: parseForca, rotulo: 'palavras',
     prompt: (tema, n) => `Crie uma lista de ${n} palavras em português${tema ? ' sobre: ' + tema : ''}, cada uma com 4 a 12 letras. Uma por linha, neste formato exato: palavra | dica curta. ${aviso}`,
   },
+  cartas: {
+    nome: 'Cartas de estudo', icone: '🃏', desc: 'Vire a carta, confira e marque o que já sabe.', tempo: 20, estudo: true,
+    ajuda: 'Um item por linha: termo = significado (mínimo 2)',
+    exemplo: 'dog = cachorro\ncat = gato\nbird = pássaro\nfish = peixe',
+    parse: parseCartas, rotulo: 'itens',
+    prompt: (tema, n) => `Crie ${n} pares de termo e significado em português${tema ? ' sobre: ' + tema : ''}. Um par por linha, neste formato exato: termo = significado. ${aviso}`,
+  },
+  memoria: {
+    nome: 'Jogo da memória', icone: '🧠', desc: 'Ache os pares termo e significado.', tempo: 20, estudo: true,
+    ajuda: 'Um item por linha: termo = significado (mínimo 2)',
+    exemplo: 'dog = cachorro\ncat = gato\nbird = pássaro\nfish = peixe',
+    parse: parseCartas, rotulo: 'itens',
+    prompt: (tema, n) => `Crie ${n} pares de termo e significado em português${tema ? ' sobre: ' + tema : ''}. Um par por linha, neste formato exato: termo = significado. ${aviso}`,
+  },
   ana: {
     nome: 'Anagrama', icone: '🔤', desc: 'Letras embaralhadas para montar a palavra.', tempo: 40, dica: true,
     ajuda: 'Uma palavra por linha, com dica opcional: palavra | dica',
@@ -118,6 +143,6 @@ export const TIPOS = {
     prompt: (tema, n) => `Crie uma lista de ${n} palavras em português${tema ? ' sobre: ' + tema : ''}, cada uma com 4 a 10 letras e sem espaços. Uma por linha, neste formato exato: palavra | dica curta. ${aviso}`,
   },
 };
-export const ORDEM = ['lacuna', 'mc', 'vf', 'pares', 'dig', 'ana', 'forca'];
-export const qCerta = q => q.k === 'dig' ? q.c[0] : q.o[q.c];
+export const ORDEM = ['lacuna', 'mc', 'vf', 'pares', 'dig', 'ana', 'forca', 'cartas', 'memoria'];
+export const qCerta = q => q.k === 'card' ? q.b : q.k === 'dig' ? q.c[0] : q.o[q.c];
 export const qTexto = (q, tipo) => tipo === 'ana' ? `${q.d ? q.d + ' · ' : ''}${q.c[0]}` : tipo === 'forca' ? `${q.t} · ${q.c[0]}` : q.t.includes('___') ? q.t.replace('___', '[ ' + qCerta(q) + ' ]') : `${q.t} → ${qCerta(q)}`;

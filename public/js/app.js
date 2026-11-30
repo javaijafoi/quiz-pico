@@ -1,6 +1,7 @@
 import { h, btn, rpc, MSG, ls, minhas, salvaMinha, embaralha, fmtTempo, restante, linkAluno, linkProf, copia, somLigado, alternaSom, somCerto, somErro, somFim, confete, chuva, flutua, contar, vibra } from './lib.js';
 import { frasesDoTexto, partes, reservatorio, lacunasDe, perguntas, textoDaLacuna, sortearErradas } from './lacuna.js';
 import { lerImagem, lenta } from './ocr.js';
+import { estudo } from './estudo.js';
 import { TIPOS, ORDEM, qCerta, qTexto } from './tipos.js';
 
 const app = document.getElementById('app');
@@ -90,6 +91,7 @@ async function entrar(codigo) {
 }
 
 function jogar(t, s) {
+  if (t.tipo === 'cartas' || t.tipo === 'memoria') return estudo(t, s, { tela, ir, aoSair });
   const n = t.perguntas.length, tempo = t.config.tempo * 1000, calmo = t.config.modo === 'calmo';
   let streak = 0;
   const salva = () => ls.set('quiz.j.' + t.codigo, s);
@@ -294,7 +296,7 @@ function criar() {
     };
     txt.addEventListener('input', atualiza);
     const tema = h('input', { type: 'text', id: 'tema', maxlength: 80, placeholder: 'Ex.: animais, 5º ano' });
-    const qtd = h('select', { id: 'qtd', 'aria-label': 'Quantidade' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + (D.tipo === 'pares' ? ' pares' : D.tipo === 'ana' || D.tipo === 'forca' ? ' palavras' : ' itens'))));
+    const qtd = h('select', { id: 'qtd', 'aria-label': 'Quantidade' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + (D.tipo === 'pares' || D.tipo === 'cartas' || D.tipo === 'memoria' ? ' pares' : D.tipo === 'ana' || D.tipo === 'forca' ? ' palavras' : ' itens'))));
     const ok = h('p', { class: 'nota', role: 'status' });
     const ia = h('details', { class: 'dica' }, h('summary', { text: '💡 Dica: peça a uma IA gratuita para gerar' }),
       h('p', { text: 'Copie o pedido, cole no ChatGPT, Claude ou Gemini, depois copie a resposta e toque em COLAR.' }),
