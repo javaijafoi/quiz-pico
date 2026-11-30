@@ -2,6 +2,7 @@ import { h, btn, rpc, MSG, ls, minhas, salvaMinha, embaralha, fmtTempo, restante
 import { frasesDoTexto, partes, reservatorio, lacunasDe, perguntas, textoDaLacuna, sortearErradas } from './lacuna.js';
 import { lerImagem, lenta } from './ocr.js';
 import { estudo } from './estudo.js';
+import { painelBiblioteca, salvarAtividade, caixaBancos, salvarBanco } from './biblioteca.js';
 import { TIPOS, ORDEM, qCerta, qTexto } from './tipos.js';
 
 const app = document.getElementById('app');
@@ -272,16 +273,21 @@ function dica(txt, msg) {
 }
 function criar() {
   document.title = 'Criar tarefa · Pico Quiz';
-  const D = { tipo: 'lacuna', titulo: '', texto: '', frases: [], lacunas: [], perguntas: [], modo: 'velocidade', tempo: 20 };
+  const D = { tipo: 'lacuna', titulo: '', texto: '', frases: [], lacunas: [], perguntas: [], modo: 'velocidade', tempo: 20, prontas: false, salvaId: null };
+  const perguntasFinais = () => (D.tipo === 'lacuna' && !D.prontas ? perguntas(D.frases, D.lacunas) : D.perguntas);
+  const abrirSalva = (a, id) => {
+    Object.assign(D, { tipo: a.tipo, titulo: a.titulo, texto: a.texto || '', perguntas: a.perguntas, modo: a.config?.modo || 'velocidade', tempo: a.config?.tempo || TIPOS[a.tipo]?.tempo || 20, salvaId: id, prontas: a.tipo === 'lacuna' });
+    a.tipo === 'lacuna' ? passo4() : lista();
+  };
   const passos = n => h('div', { class: 'passos', 'aria-label': `Passo ${n} de 4` }, [1, 2, 3, 4].map(k => h('i', { class: k <= n ? 'on' : '' })));
 
   const passosT = (n, tot) => h('div', { class: 'passos', 'aria-label': `Passo ${n} de ${tot}` }, Array.from({ length: tot }, (_, k) => h('i', { class: k < n ? 'on' : '' })));
 
   function escolher() {
     tela(h('section', { class: 'cartao' }, h('h1', { text: 'QUE ATIVIDADE?' }), h('p', { class: 'nota', text: 'Escolha o formato. Você ainda pode voltar e trocar.' }),
-      h('div', { class: 'tipos' }, ORDEM.map(id => h('button', { type: 'button', class: 'tipo', onclick: () => { D.tipo = id; D.tempo = TIPOS[id].tempo ?? 20; D.texto = ''; id === 'lacuna' ? passo1() : lista(); } },
+      h('div', { class: 'tipos' }, ORDEM.map(id => h('button', { type: 'button', class: 'tipo', onclick: () => { D.tipo = id; D.prontas = false; D.salvaId = null; D.tempo = TIPOS[id].tempo ?? 20; D.texto = ''; id === 'lacuna' ? passo1() : lista(); } },
         h('span', { class: 'ic', 'aria-hidden': 'true', text: TIPOS[id].icone }), h('b', { text: TIPOS[id].nome }), h('small', { text: TIPOS[id].desc })))),
-      h('p', { style: 'margin-top:16px' }, btn('VOLTAR', () => ir('/'), 'vazio'))));
+      h('p', { style: 'margin-top:16px' }, btn('VOLTAR', () => ir('/'), 'vazio'))), painelBiblioteca(TIPOS, abrirSalva));
   }
 
   // Atividades de uma linha por item (múltipla escolha, V/F, pares, digitada, anagrama).
@@ -307,10 +313,12 @@ function criar() {
         h('a', { class: 'btn vazio', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, 'ABRIR CLAUDE')), ok);
     tela(h('section', { class: 'cartao' }, passosT(1, 2), h('h1', { text: def.nome.toUpperCase() }), h('p', { class: 'nota', id: 'aj', text: def.ajuda }), msg,
       h('div', { class: 'campo' }, h('label', { for: 'tit', text: 'Título da tarefa' }), tit), ia,
+      caixaBancos(D.tipo, linhas => { txt.value = (txt.value.trim() ? txt.value.trim() + '\n' : '') + linhas.join('\n'); atualiza(); }),
       h('div', { class: 'campo' }, h('label', { for: 'txt', text: 'Conteúdo (uma linha por item)' }), txt,
         h('div', { class: 'linha', style: 'margin-top:8px' },
           btn('📋 COLAR', async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (!t) return aviso(msg, 'A área de transferência está vazia.'); txt.value = (txt.value.trim() ? txt.value.trim() + '\n' : '') + t; aviso(msg, null); atualiza(); } catch { aviso(msg, 'O navegador não deixou colar sozinho. Toque no campo e cole com o menu (ou Ctrl+V).'); } }, 'vazio'),
-          btn('VER EXEMPLO', () => { txt.value = def.exemplo; atualiza(); }, 'vazio'), btn('LIMPAR', () => { txt.value = ''; atualiza(); }, 'vazio'))), previa,
+          btn('VER EXEMPLO', () => { txt.value = def.exemplo; atualiza(); }, 'vazio'), btn('LIMPAR', () => { txt.value = ''; atualiza(); }, 'vazio'),
+          btn('📚 SALVAR COMO BANCO', async e => { const b = e.currentTarget; if (!txt.value.trim()) return aviso(msg, 'Escreva alguns itens antes de salvar o banco.'); b.disabled = true; try { await salvarBanco({ titulo: tit.value.trim() || def.nome, tipo: D.tipo, itens: txt.value.trim() }); aviso(msg, null); b.textContent = '✓ BANCO SALVO'; } catch (er) { aviso(msg, er.message); b.disabled = false; } }, 'vazio'))), previa,
       h('div', { class: 'linha' }, btn('VOLTAR', escolher, 'vazio'), btn('CONTINUAR', () => {
         D.titulo = tit.value.trim(); atualiza();
         if (!D.perguntas.length) return aviso(msg, 'Ainda não há nenhum item válido. Veja o formato acima ou toque em VER EXEMPLO.');
@@ -447,10 +455,14 @@ function criar() {
         modo('calmo', 'Sem pressa', 'Cada acerto vale 1000, sem relógio na tela. Bom para crianças.'))),
       h('div', { class: 'campo' }, h('label', { for: 'tempo', text: 'Tempo máximo por lacuna' }), tempo),
       h('p', { class: 'nota', text: 'Acertos seguidos dão bônus de até 250 pontos. A tarefa e o código somem sozinhos em 24 horas.' }),
-      h('div', { class: 'linha' }, btn('VOLTAR', D.tipo === 'lacuna' ? passo3 : lista, 'vazio'), btn('GERAR CÓDIGO', async e => {
+      h('div', { class: 'linha' }, btn('VOLTAR', D.prontas ? escolher : D.tipo === 'lacuna' ? passo3 : lista, 'vazio'), btn('💾 SALVAR NA BIBLIOTECA', async e => {
+        const b = e.currentTarget; b.disabled = true; b.textContent = 'SALVANDO…';
+        try { const r = await salvarAtividade({ id: D.salvaId, titulo: D.titulo || TIPOS[D.tipo].nome, tipo: D.tipo, texto: D.texto, perguntas: perguntasFinais(), config: { modo: D.modo, tempo: D.tempo } }); D.salvaId = r.id; b.textContent = '✓ SALVO'; }
+        catch (er) { aviso(msg, er.message); b.textContent = '💾 SALVAR NA BIBLIOTECA'; } b.disabled = false;
+      }, 'vazio'), btn('GERAR CÓDIGO', async e => {
         const b = e.currentTarget; b.disabled = true; b.textContent = 'GERANDO…';
         try {
-          const r = await rpc('quiz_criar', { p_titulo: D.titulo || TIPOS[D.tipo].nome, p_tipo: D.tipo, p_perguntas: D.tipo === 'lacuna' ? perguntas(D.frases, D.lacunas) : D.perguntas, p_config: { modo: D.modo, tempo: D.tempo } });
+          const r = await rpc('quiz_criar', { p_titulo: D.titulo || TIPOS[D.tipo].nome, p_tipo: D.tipo, p_perguntas: perguntasFinais(), p_config: { modo: D.modo, tempo: D.tempo } });
           salvaMinha({ codigo: r.codigo, token: r.token, titulo: D.titulo || TIPOS[D.tipo].nome, expira_em: r.expira_em });
           pronto(r);
         } catch (er) { aviso(msg, er.message); b.disabled = false; b.textContent = 'GERAR CÓDIGO'; }
