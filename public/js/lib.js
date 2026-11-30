@@ -3,11 +3,14 @@ export const URL_API = 'https://xhncsuemwfybihpxzvfj.supabase.co';
 // Chave pública (anon). Só dá acesso às funções public.quiz_*, que conferem tudo no servidor.
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhobmNzdWVtd2Z5YmlocHh6dmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1NTY1NjgsImV4cCI6MjA5NTEzMjU2OH0._8x3YWJWLdpk-Yj28fi6qyyKsrZheaUVDbkOZ2kTyGU';
 
+export { KEY as CHAVE_ANON };
+// Se o professor entrou com e-mail, as chamadas vão com o token dele (válido por 1 h; biblioteca.js renova).
+function tokenConta() { try { const x = JSON.parse(localStorage.getItem('quiz.sessao')); return x && x.exp > Date.now() / 1000 + 5 ? x.token : null; } catch { return null; } }
 export async function rpc(nome, args = {}) {
   let r;
   try {
     r = await fetch(`${URL_API}/rest/v1/rpc/${nome}`, {
-      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + (tokenConta() || KEY), 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
   } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
