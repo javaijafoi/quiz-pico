@@ -62,6 +62,16 @@ function parseAna(txt) {
   return { perguntas, avisos };
 }
 
+function parseForca(txt) {
+  const perguntas = [], avisos = [];
+  linhas(txt).forEach((l, i) => {
+    const [pal, dica] = sep(l); const w = (pal || '').trim();
+    if (w.length < 3 || w.length > 20 || /[|=]/.test(w)) return avisos.push(`Linha ${i + 1}: palavra de 3 a 20 letras (opcional: | dica).`);
+    perguntas.push({ k: 'dig', t: dica || 'Descubra a palavra', c: [w] });
+  });
+  return { perguntas, avisos };
+}
+
 const aviso = 'Escreva só as linhas, sem numeração, sem comentários e sem linhas em branco.';
 export const TIPOS = {
   lacuna: { nome: 'Complete a frase', icone: '✏️', desc: 'Escolha as palavras que viram lacuna.' },
@@ -93,6 +103,13 @@ export const TIPOS = {
     parse: parseDig, rotulo: 'perguntas',
     prompt: (tema, n) => `Crie ${n} perguntas de resposta curta (uma ou duas palavras) em português${tema ? ' sobre: ' + tema : ''}. Uma por linha, neste formato exato: pergunta | resposta | outra resposta aceita (opcional). ${aviso}`,
   },
+  forca: {
+    nome: 'Forca', icone: '🪢', desc: 'O aluno chuta letras e tem 6 vidas.', tempo: 60, dica: true,
+    ajuda: 'Uma palavra por linha, com dica opcional: palavra | dica',
+    exemplo: 'girafa | animal de pescoço comprido\nescola | lugar onde se estuda\nmaçã',
+    parse: parseForca, rotulo: 'palavras',
+    prompt: (tema, n) => `Crie uma lista de ${n} palavras em português${tema ? ' sobre: ' + tema : ''}, cada uma com 4 a 12 letras. Uma por linha, neste formato exato: palavra | dica curta. ${aviso}`,
+  },
   ana: {
     nome: 'Anagrama', icone: '🔤', desc: 'Letras embaralhadas para montar a palavra.', tempo: 40, dica: true,
     ajuda: 'Uma palavra por linha, com dica opcional: palavra | dica',
@@ -101,6 +118,6 @@ export const TIPOS = {
     prompt: (tema, n) => `Crie uma lista de ${n} palavras em português${tema ? ' sobre: ' + tema : ''}, cada uma com 4 a 10 letras e sem espaços. Uma por linha, neste formato exato: palavra | dica curta. ${aviso}`,
   },
 };
-export const ORDEM = ['lacuna', 'mc', 'vf', 'pares', 'dig', 'ana'];
+export const ORDEM = ['lacuna', 'mc', 'vf', 'pares', 'dig', 'ana', 'forca'];
 export const qCerta = q => q.k === 'dig' ? q.c[0] : q.o[q.c];
-export const qTexto = (q, tipo) => tipo === 'ana' ? `${q.d ? q.d + ' · ' : ''}${q.c[0]}` : q.t.includes('___') ? q.t.replace('___', '[ ' + qCerta(q) + ' ]') : `${q.t} → ${qCerta(q)}`;
+export const qTexto = (q, tipo) => tipo === 'ana' ? `${q.d ? q.d + ' · ' : ''}${q.c[0]}` : tipo === 'forca' ? `${q.t} · ${q.c[0]}` : q.t.includes('___') ? q.t.replace('___', '[ ' + qCerta(q) + ' ]') : `${q.t} → ${qCerta(q)}`;
