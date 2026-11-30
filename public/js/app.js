@@ -2,6 +2,7 @@ import { h, btn, rpc, MSG, ls, minhas, salvaMinha, embaralha, fmtTempo, restante
 import { frasesDoTexto, partes, reservatorio, lacunasDe, perguntas, textoDaLacuna, sortearErradas } from './lacuna.js';
 import { lerImagem, lenta } from './ocr.js';
 import { estudo } from './estudo.js';
+import { TIPOS_COM_IMAGEM, caixaImagens, anexa } from './imagens.js';
 import { painelBiblioteca, salvarAtividade, caixaBancos, salvarBanco } from './biblioteca.js';
 import { TIPOS, ORDEM, qCerta, qTexto } from './tipos.js';
 
@@ -209,7 +210,7 @@ function jogar(t, s) {
     });
     const tecla = e => { const k = +e.key; if (!ehDig && k >= 1 && k <= ordem.length && !travou && !e.target.closest('input,textarea')) ops.children[k - 1].click(); };
     document.addEventListener('keydown', tecla); aoSair(() => document.removeEventListener('keydown', tecla));
-    alvo.replaceChildren(h('section', { class: 'cartao caderno' }, frase, retorno), ops);
+    alvo.replaceChildren(h('section', { class: 'cartao caderno' }, q.i ? h('img', { class: 'q-img', src: q.i, alt: '' }) : null, frase, retorno), ops);
     const tique = () => {
       if (calmo) return; // modo calmo: sem relógio na tela, mas o servidor ainda limita ao tempo
       const f = Math.max(0, 1 - (performance.now() - t0) / tempo);
@@ -300,7 +301,9 @@ function criar() {
       D.texto = txt.value; const r = def.parse(txt.value); D.perguntas = r.perguntas;
       previa.replaceChildren(h('b', { text: r.perguntas.length ? `✓ ${r.perguntas.length} ${def.rotulo}` : (txt.value.trim() ? '' : 'Escreva uma por linha, ou use a dica de IA acima.') }),
         ...r.avisos.slice(0, 4).map(a => h('p', { class: 'aviso-l', text: '⚠ ' + a })), ...(r.avisos.length > 4 ? [h('p', { class: 'aviso-l', text: `…e mais ${r.avisos.length - 4} linhas com problema.` })] : []));
+      comImg?.atualiza();
     };
+    const comImg = TIPOS_COM_IMAGEM.includes(D.tipo) ? caixaImagens(D, m => aviso(msg, m)) : null;
     txt.addEventListener('input', atualiza);
     const tema = h('input', { type: 'text', id: 'tema', maxlength: 80, placeholder: 'Ex.: animais, 5º ano' });
     const qtd = h('select', { id: 'qtd', 'aria-label': 'Quantidade' }, [5, 10, 15, 20].map(k => h('option', { value: k, selected: k === 10 ? '' : null }, k + (D.tipo === 'pares' || D.tipo === 'cartas' || D.tipo === 'memoria' ? ' pares' : D.tipo === 'ana' || D.tipo === 'forca' ? ' palavras' : ' itens'))));
@@ -313,6 +316,7 @@ function criar() {
         h('a', { class: 'btn vazio', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, 'ABRIR CLAUDE')), ok);
     tela(h('section', { class: 'cartao' }, passosT(1, 2), h('h1', { text: def.nome.toUpperCase() }), h('p', { class: 'nota', id: 'aj', text: def.ajuda }), msg,
       h('div', { class: 'campo' }, h('label', { for: 'tit', text: 'Título da tarefa' }), tit), ia,
+      ...(comImg ? [comImg.el] : []),
       caixaBancos(D.tipo, linhas => { txt.value = (txt.value.trim() ? txt.value.trim() + '\n' : '') + linhas.join('\n'); atualiza(); }),
       h('div', { class: 'campo' }, h('label', { for: 'txt', text: 'Conteúdo (uma linha por item)' }), txt,
         h('div', { class: 'linha', style: 'margin-top:8px' },
@@ -323,6 +327,7 @@ function criar() {
         D.titulo = tit.value.trim(); atualiza();
         if (!D.perguntas.length) return aviso(msg, 'Ainda não há nenhum item válido. Veja o formato acima ou toque em VER EXEMPLO.');
         if (D.perguntas.length > 60) return aviso(msg, 'O máximo é 60 itens por tarefa.');
+        if (anexa(D) > 1200000) return aviso(msg, 'As imagens somam demais. Tire algumas ou use menos itens com imagem.');
         passo4();
       }, 'verde'))));
     atualiza();
