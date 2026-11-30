@@ -3,17 +3,62 @@
   "buildCommand": "",
   "installCommand": "",
   "rewrites": [
-    { "source": "/c/:codigo", "destination": "/index.html" },
-    { "source": "/painel/:codigo", "destination": "/index.html" },
-    { "source": "/criar", "destination": "/index.html" }
+    {
+      "source": "/c/:codigo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/painel/:codigo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/criar",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
-    { "source": "/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-      { "key": "Referrer-Policy", "value": "no-referrer" },
-      { "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=()" }
-    ] }
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "quiz-pico-sigma.vercel.app"
+        }
+      ],
+      "destination": "https://quiz.javaijafoi.dev/$1",
+      "statusCode": 301
+    }
   ]
 }
