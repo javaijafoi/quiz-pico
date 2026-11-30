@@ -543,7 +543,7 @@ async function painel(codigo, token) {
   const iv = setInterval(atualiza, 15000); aoSair(() => clearInterval(iv));
 }
 function csv(p) {
-  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const q = s => { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const linhas = [['Apelido', 'Pontos', 'Acertos', 'Total', 'Tempo (s)', 'Terminou', ...p.perguntas.map((x, i) => `L${i + 1}: ${qCerta(x)}`)].map(q).join(',')];
   p.jogadas.forEach(j => linhas.push([j.apelido, j.pontos, j.acertos, p.perguntas.length, Math.round(j.tempo_ms / 1000), j.final ? 'sim' : 'não', ...p.perguntas.map((_, i) => { const r = j.respostas.find(x => x.i === i); return r ? (r.ok ? 'certo' : 'errado') : ''; })].map(q).join(',')));
   const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + linhas.join('\n')], { type: 'text/csv' })), download: `quiz-${p.codigo}.csv` }); a.click();
