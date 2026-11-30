@@ -279,3 +279,9 @@ textarea { min-height: 160px; resize: vertical; }
 
 .formatos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .formatos span { font-size: 14px; font-weight: 700; padding: 4px 8px; background: var(--indigo); color: var(--papel); border: 2px solid var(--noite); }
+/* Biblioteca e bancos */
+.item-bib { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+.item-bib .abre { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; min-height: 48px; border: 3px solid var(--noite); background: var(--branco); color: var(--noite); font: inherit; cursor: pointer; }
+.item-bib .abre small { font-size: 16px; opacity: .75; }
+.item-bib .abre:hover, .item-bib .abre:focus-visible { background: #e3e8ff; }
+.btn.pequeno { min-height: 48px; padding: 4px 12px; font-size: 16px; flex: 0 0 auto; }
