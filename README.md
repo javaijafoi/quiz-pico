@@ -5,7 +5,7 @@ Tarefas para alunos com **código de 4 caracteres**, pontuação e ranking. Sem 
 **No ar:** https://quiz.javaijafoi.dev
 
 ## Como funciona
-1. O professor abre **Criar tarefa**, digita as frases (ou fotografa o caderno: o OCR roda no navegador com Tesseract.js) e toca nas palavras que viram lacuna. O app sorteia opções erradas com palavras do próprio texto, e o professor pode trocar.
+1. O professor abre **Criar tarefa**, escolhe o formato (complete a frase, múltipla escolha, verdadeiro ou falso, combinar pares, resposta digitada, anagrama, forca, cartas de estudo ou jogo da memória). No complete a frase, digita as frases (ou fotografa o caderno: o OCR roda no navegador com Tesseract.js) e toca nas palavras que viram lacuna. O app sorteia opções erradas com palavras do próprio texto, e o professor pode trocar.
 2. Escolhe o modo: **Corrida** (500 a 1000 pontos por acerto, conforme a velocidade) ou **Sem pressa** (1000 por acerto), mais bônus de até 250 por acertos seguidos.
 3. Recebe o código (alfabeto sem 0/O/1/I/L), um link para os alunos e um **painel secreto** (token no fragmento da URL, nunca enviado em texto ao servidor de arquivos).
 4. Os alunos entram com o código e um apelido, jogam uma vez e veem o ranking top 10.
