@@ -1,9 +1,19 @@
 # Pico Quiz
 
-> Tarefas para alunos com código de 4 caracteres, pontuação e ranking, sem login. Feito por Peter (https://javaijafoi.dev/).
+> Atividades para a turma com código de 4 caracteres, pontuação e ranking. Nove formatos, imagens nas perguntas, painel do professor, biblioteca e bancos de itens. Os alunos entram sem login. Feito por Peter (https://javaijafoi.dev/).
 
-O professor escolhe o formato e monta a atividade: complete a frase (digitando ou fotografando, com leitura de texto no navegador), múltipla escolha, verdadeiro ou falso, combinar pares, resposta digitada, anagrama, forca, cartas de estudo e jogo da memória. Recebe um código de 4 caracteres válido por 24 horas. Os alunos entram com o código e um apelido, escolhem a palavra certa, ganham pontos (mais rápido, mais pontos, ou modo sem pressa) e veem o ranking. O professor acompanha tudo em um painel.
+O professor escolhe o formato e monta a atividade. Recebe um código de 4 caracteres válido por 24 horas. Os alunos entram com o código e um apelido, jogam, ganham pontos (mais rápido, mais pontos, ou modo sem pressa) e veem o ranking. O professor acompanha tudo em um painel e exporta CSV. As respostas certas não vão para o navegador do aluno: a conferência é feita no servidor.
 
-- App: https://quiz.javaijafoi.dev/
-- Código-fonte: https://github.com/javaijafoi/quiz-pico
-- Portfólio: https://javaijafoi.dev/
+## Formatos
+- Complete a frase (digitando ou fotografando o caderno, com leitura de texto no navegador), múltipla escolha, verdadeiro ou falso, combinar pares, resposta digitada, anagrama, forca, cartas de estudo e jogo da memória.
+- Imagens nas perguntas.
+
+## Biblioteca e bancos de itens
+- O professor salva atividades na biblioteca e guarda bancos de itens (listas por formato, com nível e etiquetas) para reaproveitar.
+- Sem login a biblioteca fica ligada a um código de recuperação guardado no aparelho; a conta por e-mail é opcional e leva a biblioteca para outros aparelhos.
+- As tarefas e os códigos somem em 24 horas; o que está na biblioteca fica.
+
+## Links
+- [App](https://quiz.javaijafoi.dev/)
+- [Código-fonte](https://github.com/javaijafoi/quiz-pico)
+- [Portfólio](https://javaijafoi.dev/)

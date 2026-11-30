@@ -1,6 +1,6 @@
 # Pico Quiz
 
-Tarefas para alunos com **código de 4 caracteres**, pontuação e ranking. Sem login, sem cadastro. Tudo some em 24 horas.
+Tarefas para alunos com **código de 4 caracteres**, pontuação e ranking. Os alunos entram sem login. As tarefas somem em 24 horas; o professor guarda o que quiser na biblioteca (com conta opcional por e-mail).
 
 **No ar:** https://quiz.javaijafoi.dev
 
